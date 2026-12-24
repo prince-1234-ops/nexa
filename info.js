@@ -22,34 +22,47 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // SEARCH THE MAIN INFORMATION PAGE
-    const search = document.querySelector("[data-guide-search]");
 
-    if (search) {
-        const cards = [
-            ...document.querySelectorAll("[data-guide-card]")
-        ];
+// NEXA INFORMATION CENTER SEARCH
 
-        const empty = document.querySelector("[data-empty-search]");
+const search = document.querySelector("[data-guide-search]");
 
-        search.addEventListener("input", () => {
-            const term = search.value.trim().toLowerCase();
-            let visible = 0;
+if (search) {
+    const cards = Array.from(
+        document.querySelectorAll("[data-guide-card]")
+    );
 
-            cards.forEach(card => {
-                const match =
-                    card.textContent.toLowerCase().includes(term);
+    const empty = document.querySelector("[data-empty-search]");
 
-                card.hidden = !match;
+    search.addEventListener("input", function() {
 
-                if (match) visible++;
-            });
+        const term = search.value.trim().toLowerCase();
+        let visibleCount = 0;
 
-            if (empty) {
-                empty.style.display = visible ? "none" : "block";
+        cards.forEach(card => {
+
+            const searchableText = card.textContent.toLowerCase();
+
+            const matches = searchableText.includes(term);
+
+            // Hide or show the card
+            card.classList.toggle("search-hidden", !matches);
+
+            if (matches) {
+                visibleCount++;
             }
+
         });
-    }
+
+        // Show message when nothing matches
+        if (empty) {
+            empty.style.display =
+                visibleCount === 0 ? "block" : "none";
+        }
+
+    });
+}
+
 
     // AUTOMATIC FOOTER YEAR
     document.querySelectorAll("[data-year]").forEach(element => {
