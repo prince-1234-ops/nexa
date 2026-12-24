@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#07111f">
-    <title>Contact Us | NEXA</title>
+    <title>Contact NEXA</title>
 
     <link rel="stylesheet" href="info.css">
     <link rel="stylesheet" href="contact.css">
@@ -20,7 +20,7 @@
 
         <div class="brand">
             <span class="brand-mark">N</span>
-            <span>NEXA<small>GET IN TOUCH</small></span>
+            <span>NEXA<small>CONTACT CENTER</small></span>
         </div>
     </header>
 
@@ -28,13 +28,11 @@
 
         <div class="contact-layout">
 
-            <!-- LEFT SIDE: CREATOR INFORMATION -->
+            <!-- LEFT: CREATOR INFORMATION -->
 
             <section class="contact-left">
 
-                <span class="contact-eyebrow">
-                    CONTACT NEXA
-                </span>
+                <span class="contact-eyebrow">CONTACT NEXA</span>
 
                 <h1>
                     Let's talk.
@@ -42,16 +40,14 @@
                 </h1>
 
                 <p class="left-description">
-                    Have a question, suggestion or something
-                    to share? Send a message and get in touch
-                    with the creator of NEXA.
+                    Have a question, suggestion or feedback
+                    about NEXA? Send me a message. Your ideas
+                    and feedback help make NEXA better.
                 </p>
 
                 <div class="creator-card">
 
-                    <div class="creator-avatar">
-                        IP
-                    </div>
+                    <div class="creator-avatar">IP</div>
 
                     <div>
                         <h2>Ishimwe Prince</h2>
@@ -65,7 +61,6 @@
 
                     <div class="detail-item">
                         <div class="detail-icon">✉</div>
-
                         <div>
                             <span>EMAIL ADDRESS</span>
                             <a href="mailto:frankbagiraneza@gmail.com">
@@ -75,38 +70,32 @@
                     </div>
 
                     <div class="detail-item">
-                        <div class="detail-icon">☎</div>
-
+                        <div class="detail-icon">◎</div>
                         <div>
-                            <span>PHONE CONTACT</span>
-                            <p>Public contact number available on request</p>
+                            <span>FEEDBACK</span>
+                            <p>Questions, reports and suggestions</p>
                         </div>
                     </div>
 
                 </div>
 
-                <div class="left-bottom">
-                    <span class="status-dot"></span>
-                    <span>Thank you for reaching out to NEXA.</span>
-                </div>
-
             </section>
 
 
-            <!-- RIGHT SIDE: MESSAGE FORM -->
+            <!-- RIGHT: MESSAGE FORM -->
 
             <section class="contact-right">
 
                 <div class="form-heading">
                     <span class="contact-eyebrow">
-                        SEND US A MESSAGE
+                        SEND YOUR FEEDBACK
                     </span>
 
                     <h2>Write to us.</h2>
 
                     <p>
-                        Complete the form below. Your message
-                        will open in Gmail, ready for you to send.
+                        Tell us what's working, what's not working
+                        or what you would like to see improved.
                     </p>
                 </div>
 
@@ -115,72 +104,91 @@
                     <div class="form-row">
 
                         <div class="form-group">
-                            <label for="senderName">
-                                Your name
-                            </label>
+                            <label for="senderName">Your name</label>
 
                             <input
                                 type="text"
                                 id="senderName"
                                 name="name"
-                                placeholder="Enter your full name"
+                                placeholder="Your full name"
+                                maxlength="100"
                                 required>
                         </div>
 
                         <div class="form-group">
-                            <label for="senderEmail">
-                                Your email
-                            </label>
+                            <label for="senderEmail">Your email</label>
 
                             <input
                                 type="email"
                                 id="senderEmail"
                                 name="email"
-                                placeholder="example@gmail.com"
+                                placeholder="Your email address"
+                                maxlength="254"
                                 required>
                         </div>
 
                     </div>
 
                     <div class="form-group">
-                        <label for="subject">
-                            Subject
-                        </label>
+                        <label for="subject">Subject</label>
 
                         <input
                             type="text"
                             id="subject"
                             name="subject"
-                            placeholder="What is your message about?"
+                            placeholder="What is this about?"
+                            maxlength="150"
                             required>
                     </div>
 
                     <div class="form-group">
-                        <label for="message">
-                            Your message
-                        </label>
+                        <label for="message">Describe your message</label>
 
                         <textarea
                             id="message"
                             name="message"
                             rows="7"
-                            placeholder="Describe your question, idea or feedback here..."
+                            maxlength="5000"
+                            placeholder="Tell me what happened, what is not working, or share your idea..."
                             required></textarea>
                     </div>
 
-                    <button type="submit" class="send-button">
-                        <span>Send Message</span>
-                        <span class="send-arrow">↗</span>
+                    <!-- EMAIL CONFIGURATION -->
+
+                    <input
+                        type="hidden"
+                        name="_template"
+                        value="table">
+
+                    <!-- Spam protection -->
+
+                    <input
+                        type="text"
+                        name="_honey"
+                        tabindex="-1"
+                        autocomplete="off"
+                        style="display:none">
+
+                    <button
+                        type="submit"
+                        class="send-button"
+                        id="sendButton">
+
+                        <span id="sendText">Send Message</span>
+                        <span>↗</span>
+
                     </button>
 
                     <p class="form-note">
-                        <span>🔒</span>
-                        Your message is prepared for Gmail.
-                        You will review and send it there.
+                        Your feedback will be sent to the NEXA creator.
                     </p>
 
-                    <p id="formStatus" class="form-status"
-                       role="status" aria-live="polite"></p>
+                    <p
+                        id="formStatus"
+                        class="form-status"
+                        role="status"
+                        aria-live="polite">
+                    </p>
 
                 </form>
 
@@ -197,49 +205,8 @@
 
 </div>
 
-
 <script src="info.js"></script>
-
-<script>
-    const contactForm = document.getElementById("contactForm");
-    const formStatus = document.getElementById("formStatus");
-
-    contactForm.addEventListener("submit", function(event) {
-
-        event.preventDefault();
-
-        if (!contactForm.reportValidity()) {
-            return;
-        }
-
-        const name = document.getElementById("senderName").value.trim();
-        const email = document.getElementById("senderEmail").value.trim();
-        const subject = document.getElementById("subject").value.trim();
-        const message = document.getElementById("message").value.trim();
-
-        const emailBody =
-`Hello Ishimwe Prince,
-
-${message}
-
---------------------------------
-Sender: ${name}
-Email: ${email}
-Sent through the NEXA Contact Page
-`;
-
-        const gmailURL =
-            "https://mail.google.com/mail/?view=cm&fs=1" +
-            "&to=frankbagiraneza%40gmail.com" +
-            "&su=" + encodeURIComponent(subject) +
-            "&body=" + encodeURIComponent(emailBody);
-
-        formStatus.textContent =
-            "Opening Gmail. Review your message and press Send.";
-
-        window.location.href = gmailURL;
-    });
-</script>
+<script src="contact.js"></script>
 
 </body>
 </html>
