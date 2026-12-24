@@ -7,37 +7,22 @@ const formStatus = document.getElementById("formStatus");
 const NEXA_EMAIL = "frankbagiraneza@gmail.com";
 
 contactForm.addEventListener("submit", async function(event) {
-
     event.preventDefault();
 
-    if (!contactForm.reportValidity()) {
-        return;
-    }
-
-    // Prevent multiple submissions.
+    if (!contactForm.reportValidity()) return;
     if (sendButton.disabled) return;
 
-    const formData = new FormData(contactForm);
-
-    // Spam trap: silently reject suspicious submissions.
-    if (formData.get("_honey")) {
-        return;
-    }
-
-    const name = formData.get("name").trim();
-    const email = formData.get("email").trim();
-    const subject = formData.get("subject").trim();
-    const message = formData.get("message").trim();
+    const name = document.getElementById("senderName").value.trim();
+    const email = document.getElementById("senderEmail").value.trim();
+    const subject = document.getElementById("subject").value.trim();
+    const message = document.getElementById("message").value.trim();
 
     if (!name || !email || !subject || !message) {
-        formStatus.textContent =
-            "Please complete all the fields.";
-
+        formStatus.textContent = "Please complete every field.";
         formStatus.style.color = "#ff8585";
         return;
     }
 
-    // Prepare the information for the email service.
     const submission = {
         name: name,
         email: email,
@@ -45,68 +30,59 @@ contactForm.addEventListener("submit", async function(event) {
         message: message,
         _replyto: email,
         _subject: "NEXA Feedback: " + subject,
-        _template: "table",
-        _honey: ""
+        _template: "table"
     };
 
-    // Show loading state.
     sendButton.disabled = true;
     sendText.textContent = "Sending...";
-
-    formStatus.textContent =
-        "Sending your message...";
-
+    formStatus.textContent = "Sending your message...";
     formStatus.style.color = "#8dccff";
 
     try {
-
+        // IMPORTANT: Keep the email address unencoded.
         const response = await fetch(
-            "https://formsubmit.co/ajax/" +
-            encodeURIComponent(NEXA_EMAIL),
+            "https://formsubmit.co/ajax/" + NEXA_EMAIL,
             {
                 method: "POST",
-
                 headers: {
                     "Content-Type": "application/json",
                     "Accept": "application/json"
                 },
-
                 body: JSON.stringify(submission)
             }
         );
 
         const result = await response.json();
 
-        if (!response.ok || result.success === false ||
-            result.success === "false") {
+        console.log("NEXA email service response:", result);
+
+        // FormSubmit may return success as a string.
+        if (!response.ok ||
+            result.success !== true &&
+            result.success !== "true") {
 
             throw new Error(
-                result.message || "Message delivery failed."
+                result.message || "The email service rejected the message."
             );
         }
 
-        // Successful submission.
         formStatus.textContent =
-            "✓ Your message has been sent successfully. Thank you for helping improve NEXA!";
+            "✓ Message successfully submitted! Thank you for contacting NEXA.";
 
         formStatus.style.color = "#55dfa5";
 
         contactForm.reset();
 
     } catch (error) {
-
-        console.error("NEXA contact error:", error);
+        console.error("NEXA contact form error:", error);
 
         formStatus.textContent =
-            "Sorry, your message could not be sent. Please check your internet connection and try again.";
+            "Message not sent: " + error.message;
 
         formStatus.style.color = "#ff8585";
 
     } finally {
-
         sendButton.disabled = false;
         sendText.textContent = "Send Message";
-
     }
-
 });
