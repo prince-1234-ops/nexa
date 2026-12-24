@@ -1,0 +1,441 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07101e">
+    <title>About NEXA</title>
+    <link rel="stylesheet" href="about.css">
+</head>
+<body>
+
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+
+    <main class="page">
+
+        <!-- TOP BAR: BACK BUTTON ONLY -->
+        <header class="topbar">
+            <button class="back-button" id="backButton">
+                <span>←</span> Back
+            </button>
+
+            <div class="brand">
+                <span class="brand-symbol">N</span>
+                <span>NEXA</span>
+                <small>ABOUT US</small>
+            </div>
+        </header>
+
+        <!-- INTRODUCTION -->
+        <section class="intro">
+            <span class="eyebrow">THE STORY BEHIND NEXA</span>
+
+            <h1>
+                More than a social platform.<br>
+                <span>A place to connect.</span>
+            </h1>
+
+            <p>
+                Discover the idea, the people and the vision
+                behind NEXA.
+            </p>
+
+            <button class="listen-button" id="listenButton">
+                <span id="listenIcon">▶</span>
+                <span id="listenText">Listen to our story</span>
+            </button>
+        </section>
+
+        <!-- CREATOR SECTION -->
+        <section class="creator-section" id="creator">
+
+            <div class="creator-photo">
+                <img
+                    src="images/prince.jpg"
+                    alt="Ishimwe Prince, creator of NEXA"
+                    onerror="this.hidden=true; document.getElementById('photoFallback').hidden=false;"
+                >
+
+                <div class="photo-fallback" id="photoFallback" hidden>
+                    IP
+                </div>
+
+                <div class="photo-caption">
+                    <span class="online-dot"></span>
+                    THE CREATOR OF NEXA
+                </div>
+            </div>
+
+            <div class="creator-info">
+                <span class="eyebrow">MEET THE FOUNDER</span>
+
+                <h2>Behind the vision is a person.</h2>
+
+                <h3>Ishimwe Prince</h3>
+
+                <p class="creator-role">
+                    Founder & Creator of NEXA
+                </p>
+
+                <div class="country-label">
+                    <span>🇷🇼</span>
+                    <span>Rwanda</span>
+                </div>
+
+                <div class="voice-copy">
+                    <p>
+                        Hello! I'm Ishimwe Prince, a young developer
+                        from Rwanda and the creator of NEXA.
+                    </p>
+
+                    <p>
+                        I created NEXA with a vision of bringing
+                        people closer through technology. I wanted
+                        to build a place where people can communicate,
+                        share their moments, discover new things
+                        and express themselves.
+                    </p>
+
+                    <p>
+                        NEXA represents creativity, determination
+                        and the belief that great ideas can come
+                        from anywhere.
+                    </p>
+
+                    <p>
+                        This is more than a project. It is a vision
+                        that I am working to bring to life.
+                    </p>
+                </div>
+
+                <a class="contact-button"
+                   href="mailto:YOUR_EMAIL@example.com">
+                    Contact the creator <span>↗</span>
+                </a>
+            </div>
+
+        </section>
+
+        <!-- ABOUT NEXA -->
+        <section class="about-section">
+            <div class="section-heading">
+                <span class="eyebrow">WHO WE ARE</span>
+                <h2>What is NEXA?</h2>
+                <p>
+                    NEXA is a social platform designed to bring
+                    communication, creativity and connection together
+                    in one experience.
+                </p>
+            </div>
+
+            <div class="values-grid">
+
+                <article class="value-card">
+                    <div class="value-icon">✦</div>
+                    <h3>Connection</h3>
+                    <p>
+                        Discover people and build meaningful
+                        connections.
+                    </p>
+                </article>
+
+                <article class="value-card">
+                    <div class="value-icon">◈</div>
+                    <h3>Creativity</h3>
+                    <p>
+                        Share your ideas, moments, pictures
+                        and videos.
+                    </p>
+                </article>
+
+                <article class="value-card">
+                    <div class="value-icon">◎</div>
+                    <h3>Communication</h3>
+                    <p>
+                        Stay connected through messages and
+                        conversations.
+                    </p>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- NEXA FEATURES WITH IMAGES -->
+        <section class="features-section">
+            <div class="section-heading">
+                <span class="eyebrow">EXPLORE THE PLATFORM</span>
+                <h2>Discover NEXA</h2>
+                <p>
+                    Everything you need to connect and share,
+                    brought together.
+                </p>
+            </div>
+
+            <div class="features-grid">
+
+                <article class="feature-card">
+                    <div class="feature-image">
+                        <img
+                            src="images/nexa-home.jpg"
+                            alt="NEXA home feed"
+                            loading="lazy"
+                            onerror="this.hidden=true;"
+                        >
+                        <span class="feature-number">01</span>
+                    </div>
+                    <div class="feature-content">
+                        <h3>Home</h3>
+                        <p>
+                            See posts, explore stories and discover
+                            what people are sharing.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-image">
+                        <img
+                            src="images/nexa-people.jpg"
+                            alt="NEXA people"
+                            loading="lazy"
+                            onerror="this.hidden=true;"
+                        >
+                        <span class="feature-number">02</span>
+                    </div>
+                    <div class="feature-content">
+                        <h3>People</h3>
+                        <p>
+                            Discover other users and connect
+                            with new people.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-image">
+                        <img
+                            src="images/nexa-messages.jpg"
+                            alt="NEXA messaging"
+                            loading="lazy"
+                            onerror="this.hidden=true;"
+                        >
+                        <span class="feature-number">03</span>
+                    </div>
+                    <div class="feature-content">
+                        <h3>Messages</h3>
+                        <p>
+                            Chat with friends and enjoy conversations
+                            with people you know.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="feature-card">
+                    <div class="feature-image">
+                        <img
+                            src="images/nexa-reels.jpg"
+                            alt="NEXA reels"
+                            loading="lazy"
+                            onerror="this.hidden=true;"
+                        >
+                        <span class="feature-number">04</span>
+                    </div>
+                    <div class="feature-content">
+                        <h3>Reels</h3>
+                        <p>
+                            Explore videos and enjoy creative
+                            content.
+                        </p>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- HOW TO USE NEXA -->
+        <section class="guide-section">
+            <div class="section-heading">
+                <span class="eyebrow">GETTING STARTED</span>
+                <h2>How to use NEXA</h2>
+                <p>
+                    New to NEXA? Here is how to get started.
+                </p>
+            </div>
+
+            <div class="guide-list">
+
+                <article class="guide-item">
+                    <span class="guide-number">01</span>
+                    <div>
+                        <h3>Create your account</h3>
+                        <p>
+                            Register for an account or log in
+                            to your existing account.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="guide-item">
+                    <span class="guide-number">02</span>
+                    <div>
+                        <h3>Complete your profile</h3>
+                        <p>
+                            Add your profile information and
+                            personalize your account.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="guide-item">
+                    <span class="guide-number">03</span>
+                    <div>
+                        <h3>Discover people</h3>
+                        <p>
+                            Explore the People section and connect
+                            with others.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="guide-item">
+                    <span class="guide-number">04</span>
+                    <div>
+                        <h3>Share and communicate</h3>
+                        <p>
+                            Create posts, share stories, explore
+                            reels and send messages.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="guide-item">
+                    <span class="guide-number">05</span>
+                    <div>
+                        <h3>Explore more</h3>
+                        <p>
+                            Visit your profile and settings
+                            to manage your NEXA experience.
+                        </p>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+        <!-- MISSION -->
+        <section class="mission-section">
+            <span class="eyebrow">OUR VISION</span>
+            <h2>Great things begin with an idea.</h2>
+            <p>
+                Our mission is to create a digital space where
+                people can connect, communicate, create and
+                discover new possibilities.
+            </p>
+            <span class="mission-signature">NEXA — Built with vision.</span>
+        </section>
+
+        <!-- CONTACT -->
+        <section class="contact-section">
+            <span class="eyebrow">GET IN TOUCH</span>
+            <h2>Let's connect.</h2>
+            <p>
+                Have a question, suggestion or idea?
+                Reach out to the creator.
+            </p>
+
+            <a href="mailto:YOUR_EMAIL@example.com"
+               class="contact-button">
+                Send an email <span>↗</span>
+            </a>
+        </section>
+
+        <footer class="footer">
+            <div class="footer-logo">NEXA</div>
+            <p>Created by Ishimwe Prince · Rwanda 🇷🇼</p>
+            <small>© <span id="year"></span> NEXA. All rights reserved.</small>
+        </footer>
+
+    </main>
+
+    <script>
+        // Return to the page that opened About Us.
+        document.getElementById("backButton").addEventListener("click", () => {
+            try {
+                const previousPage = document.referrer;
+                const sameWebsite = previousPage &&
+                    new URL(previousPage).origin === window.location.origin;
+
+                if (sameWebsite && window.history.length > 1) {
+                    window.history.back();
+                } else {
+                    window.location.href = "home.html";
+                }
+            } catch (error) {
+                window.location.href = "home.html";
+            }
+        });
+
+        // Read the creator's story using the browser's built-in voice.
+        const listenButton = document.getElementById("listenButton");
+        const listenText = document.getElementById("listenText");
+        const listenIcon = document.getElementById("listenIcon");
+
+        let speaking = false;
+
+        listenButton.addEventListener("click", () => {
+            if (!("speechSynthesis" in window)) {
+                alert("Voice playback is not supported by this browser.");
+                return;
+            }
+
+            if (speaking) {
+                window.speechSynthesis.cancel();
+                speaking = false;
+                listenIcon.textContent = "▶";
+                listenText.textContent = "Listen to our story";
+                return;
+            }
+
+            const story = document.querySelector(".voice-copy").innerText;
+            const speech = new SpeechSynthesisUtterance(story);
+
+            speech.lang = "en-US";
+            speech.rate = 0.95;
+            speech.pitch = 1;
+
+            speech.onstart = () => {
+                speaking = true;
+                listenIcon.textContent = "■";
+                listenText.textContent = "Stop listening";
+            };
+
+            speech.onend = () => {
+                speaking = false;
+                listenIcon.textContent = "▶";
+                listenText.textContent = "Listen to our story";
+            };
+
+            speech.onerror = () => {
+                speaking = false;
+                listenIcon.textContent = "▶";
+                listenText.textContent = "Listen to our story";
+            };
+
+            window.speechSynthesis.speak(speech);
+        });
+
+        // Stop playback if the visitor leaves the page.
+        window.addEventListener("pagehide", () => {
+            if ("speechSynthesis" in window) {
+                window.speechSynthesis.cancel();
+            }
+        });
+
+        document.getElementById("year").textContent =
+            new Date().getFullYear();
+    </script>
+
+</body>
+</html>
