@@ -262,7 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="creator-profile article-card">
                         <div class="portrait">
                             <img
-                                src="images/prince.jpg"
+                                src="images/prince.jpeg"
                                 alt="Ishimwe Prince"
                                 onerror="this.style.display='none';
                                 this.parentElement.textContent='IP';">
