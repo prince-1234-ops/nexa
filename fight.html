@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fighting Tiger</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0e1117; color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* HUD */
+    #hud {
+      position: fixed; inset: 0 0 auto 0; padding: 14px 18px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 16px; pointer-events: none; z-index: 10;
+    }
+    .fighter-bar { flex: 1; max-width: 38%; }
+    .fighter-meta {
+      display: flex; justify-content: space-between; font-size: 13px;
+      font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      margin-bottom: 5px; text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    }
+    .hp-track {
+      height: 16px; background: rgba(15,23,42,0.85);
+      border: 2px solid #cbd5e1; border-radius: 4px; overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+    .hp-fill {
+      height: 100%; width: 100%; transition: width 0.12s ease-out;
+    }
+    #p1-hp { background: linear-gradient(90deg, #f97316, #facc15); }
+    #p2-hp { background: linear-gradient(90deg, #ef4444, #a855f7); margin-left: auto; }
+    #center-info {
+      text-align: center; min-width: 82px;
+      background: rgba(15,23,42,0.75); border: 1px solid #475569;
+      border-radius: 8px; padding: 6px 10px;
+    }
+    #timer { font-size: 24px; font-weight: 900; color: #facc15; line-height: 1; }
+    #combo { font-size: 11px; color: #fb923c; font-weight: 700; margin-top: 2px; min-height: 14px; }
+
+    /* Center Banner */
+    #banner {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      background: rgba(9, 13, 22, 0.62); z-index: 20;
+      text-align: center; padding: 20px;
+    }
+    #banner.hidden { display: none; }
+    #banner h1 {
+      font-size: clamp(34px, 7vw, 68px); font-weight: 900;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: #f97316; text-shadow: 0 4px 24px rgba(249,115,22,0.65);
+    }
+    #banner p { max-width: 520px; color: #e2e8f0; font-size: 14px; line-height: 1.5; }
+    .btn {
+      padding: 12px 28px; font-size: 15px; font-weight: 800;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: #0e1117; background: #facc15; border: none; border-radius: 8px;
+      cursor: pointer; pointer-events: auto;
+      box-shadow: 0 6px 20px rgba(250,204,21,0.35);
+    }
+    .btn:active { transform: scale(0.96); }
+    #controls-hint {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: rgba(226,232,240,0.75); z-index: 9;
+      pointer-events: none; text-align: center; white-space: nowrap;
+    }
+
+    /* Mobile Touch Controls */
+    #touch-controls {
+      position: fixed; inset: auto 0 14px 0; padding: 0 16px;
+      display: none; justify-content: space-between; align-items: flex-end;
+      z-index: 15; pointer-events: none;
+    }
+    .touch-pad { display: flex; gap: 10px; pointer-events: auto; }
+    .touch-grid { display: grid; grid-template-columns: repeat(2, 58px); gap: 8px; pointer-events: auto; }
+    .t-btn {
+      width: 58px; height: 58px; border-radius: 50%;
+      background: rgba(15,23,42,0.72); border: 2px solid rgba(248,250,252,0.45);
+      color: #f8fafc; font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none;
+    }
+    .t-btn.active { background: rgba(249,115,22,0.9); border-color: #facc15; }
+    @media (hover: none) and (pointer: coarse), (max-width: 820px) {
+      #touch-controls { display: flex; }
+      #controls-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="fighter-bar">
+      <div class="fighter-meta"><span>TIGER</span><span id="p1-hp-text">100</span></div>
+      <div class="hp-track"><div id="p1-hp" class="hp-fill"></div></div>
+    </div>
+    <div id="center-info">
+      <div id="timer">99</div>
+      <div id="combo"></div>
+    </div>
+    <div class="fighter-bar">
+      <div class="fighter-meta"><span id="p2-hp-text">100</span><span>SHADOW</span></div>
+      <div class="hp-track"><div id="p2-hp" class="hp-fill"></div></div>
+    </div>
+  </div>
+
+  <div id="controls-hint">
+    Move: A/D or ←/→ &nbsp;|&nbsp; Jump: W/Space &nbsp;|&nbsp; Block: S/Shift &nbsp;|&nbsp; Punch: J &nbsp;|&nbsp; Kick: K &nbsp;|&nbsp; Heavy: L
+  </div>
+
+  <div id="touch-controls">
+    <div class="touch-pad">
+      <button class="t-btn" data-key="left">◀</button>
+      <button class="t-btn" data-key="right">▶</button>
+      <button class="t-btn" data-key="jump">▲</button>
+    </div>
+    <div class="touch-grid">
+      <button class="t-btn" data-key="punch">JAB</button>
+      <button class="t-btn" data-key="kick">KICK</button>
+      <button class="t-btn" data-key="block">BLK</button>
+      <button class="t-btn" data-key="heavy">HVY</button>
+    </div>
+  </div>
+
+  <div id="banner">
+    <h1 id="banner-title">FIGHTING TIGER</h1>
+    <p id="banner-sub">Offline 3D arcade fighter. Punch, kick, block, and KO your rival before time runs out.</p>
+    <button class="btn" id="start-btn">START FIGHT</button>
+  </div>
+
+  <script>
+    /* =====================================================================
+     * 1. FBX / EXTERNAL ANIMATION HOOKS
+     * ---------------------------------------------------------------------
+     * Put your downloaded FBX (or Blender-exported GLB/JSON) files inside:
+     *   ./assets/anims/
+     * Then map each state name below to the file path.
+     * When you plug in Three.js FBXLoader later, swap out `getJointPose()`
+     * with your AnimationMixer clip lookup using these exact state names.
+     * ===================================================================== */
+    const ANIMATION_CONFIG = {
+      folder: "./assets/anims/",
+      clips: {
+        idle:  "idle.fbx",         // LINK YOUR IDLE FBX HERE
+        walk:  "walk.fbx",         // LINK YOUR WALK FBX HERE
+        jump:  "jump.fbx",         // LINK YOUR JUMP FBX HERE
+        block: "block.fbx",        // LINK YOUR GUARD/BLOCK FBX HERE
+        punch: "boxing_jab.fbx",   // LINK YOUR BOXING/PUNCH FBX HERE
+        kick:  "round_kick.fbx",   // LINK YOUR KICK FBX HERE
+        heavy: "uppercut.fbx",     // LINK YOUR HEAVY/COMBO FBX HERE
+        hit:   "hit_react.fbx",    // LINK YOUR HIT REACTION FBX HERE
+        ko:    "knockdown.fbx"     // LINK YOUR KO/FALL FBX HERE
+      }
+    };
+
+    /* Attack frame data (startup / active / recovery in seconds) */
+    const MOVES = {
+      punch: { duration: 0.28, activeStart: 0.08, activeEnd: 0.18, range: 1.85, damage: 7,  knockback: 3.4, hitstun: 0.22 },
+      kick:  { duration: 0.42, activeStart: 0.14, activeEnd: 0.28, range: 2.35, damage: 12, knockback: 5.2, hitstun: 0.30 },
+      heavy: { duration: 0.52, activeStart: 0.18, activeEnd: 0.34, range: 2.05, damage: 17, knockback: 7.5, hitstun: 0.40 }
+    };
+
+    /* Optional external animation loader stub for FBX/Three.js migration */
+    function loadCustomFBXHook(stateName) {
+      const file = ANIMATION_CONFIG.folder + (ANIMATION_CONFIG.clips[stateName] || "");
+      // Replace this stub when adding local three.min.js + FBXLoader.js
+      return file;
+    }
+
+    /* =====================================================================
+     * 2. CANVAS + LIGHTWEIGHT 3D PROJECTION ENGINE (100% OFFLINE)
+     * ===================================================================== */
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    let W = 0, H = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.width = Math.floor(window.innerWidth * dpr);
+      H = canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const cam = { x: 0, y: 2.25, z: -8.6, fov: 620, shake: 0 };
+
+    function project(x, y, z) {
+      const sx = (Math.random() - 0.5) * cam.shake * 0.12;
+      const sy = (Math.random() - 0.5) * cam.shake * 0.12;
+      const dx = x - (cam.x + sx);
+      const dy = y - (cam.y + sy);
+      const dz = z - cam.z;
+      if (dz <= 0.2) return null;
+      const scale = (cam.fov * (Math.min(W, H) / 720)) / dz;
+      return { x: W / 2 + dx * scale, y: H / 2 - dy * scale, scale, depth: dz };
+    }
+
+    function drawLimb(p1, p2, radius, color, outline = "#0f172a") {
+      const a = project(p1.x, p1.y, p1.z);
+      const b = project(p2.x, p2.y, p2.z);
+      if (!a || !b) return;
+      const avgScale = (a.scale + b.scale) * 0.5;
+      const w = Math.max(2, radius * avgScale);
+      ctx.lineCap = "round";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = w + 3;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = w;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    function drawSphere(p, radius, color, stripeColor = null) {
+      const a = project(p.x, p.y, p.z);
+      if (!a) return;
+      const r = Math.max(2, radius * a.scale);
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#0f172a";
+      ctx.stroke();
+
+      if (stripeColor) {
+        ctx.strokeStyle = stripeColor;
+        ctx.lineWidth = Math.max(1.5, r * 0.22);
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, r * 0.72, -0.5, 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, r * 0.72, Math.PI - 0.5, Math.PI + 0.5);
+        ctx.stroke();
+      }
+    }
+
+    /* =====================================================================
+     * 3. FIGHTER STATE, PROCEDURAL POSES & COMBAT
+     * ===================================================================== */
+    function createFighter(x, facing, colors, isAI = false) {
+      return {
+        x, y: 0, z: 0, vx: 0, vy: 0,
+        facing, hp: 100, maxHp: 100,
+        state: "idle", stateTime: 0,
+        hitApplied: false, blockActive: false,
+        colors, isAI, combo: 0, aiCooldown: 0.4
+      };
+    }
+
+    let p1 = createFighter(-2.2, 1, {
+      skin: "#f59e0b", torso: "#ea580c", pants: "#1e293b",
+      gloves: "#facc15", stripe: "#111827", belt: "#f8fafc"
+    }, false);
+
+    let p2 = createFighter(2.2, -1, {
+      skin: "#94a3b8", torso: "#4c1d95", pants: "#0f172a",
+      gloves: "#ef4444", stripe: "#0f172a", belt: "#ef4444"
+    }, true);
+
+    const sparks = [];
+    let matchRunning = false;
+    let roundTimer = 99;
+    let lastTime = performance.now();
+
+    function spawnSparks(x, y, z, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        sparks.push({
+          x, y, z,
+          vx: (Math.random() - 0.5) * 8,
+          vy: (Math.random() * 5) + 1,
+          vz: (Math.random() - 0.5) * 4,
+          life: 0.22 + Math.random() * 0.22,
+          color
+        });
+      }
+    }
+
+    /* Procedural joint solver (swap this function body when linking FBX clips) */
+    function getJointPose(f) {
+      const t = f.stateTime;
+      const d = f.facing;
+      const breathe = Math.sin(performance.now() * 0.005 + (f.isAI ? 2 : 0)) * 0.04;
+      const hipY = 1.05 + f.y + breathe;
+      const shoulderY = hipY + 0.72;
+      const headY = shoulderY + 0.38;
+
+      const hip = { x: f.x, y: hipY, z: f.z };
+      const chest = { x: f.x + d * 0.06, y: shoulderY, z: f.z };
+      const head = { x: f.x + d * 0.08, y: headY, z: f.z };
+
+      let lHand = { x: f.x + d * 0.45, y: shoulderY - 0.15, z: -0.25 };
+      let rHand = { x: f.x + d * 0.58, y: shoulderY - 0.05, z: 0.25 };
+      let lElbow = { x: f.x + d * 0.18, y: shoulderY - 0.3, z: -0.26 };
+      let rElbow = { x: f.x + d * 0.24, y: shoulderY - 0.26, z: 0.26 };
+
+      let lKnee = { x: f.x - d * 0.18, y: hipY - 0.52, z: -0.18 };
+      let rKnee = { x: f.x + d * 0.22, y: hipY - 0.52, z: 0.18 };
+      let lFoot = { x: f.x - d * 0.32, y: f.y + 0.05, z: -0.2 };
+      let rFoot = { x: f.x + d * 0.32, y: f.y + 0.05, z: 0.2 };
+
+      if (f.state === "walk") {
+        const s = Math.sin(t * 14);
+        lFoot.x = f.x + s * 0.45; lFoot.y = f.y + Math.max(0, s * 0.22);
+        rFoot.x = f.x - s * 0.45; rFoot.y = f.y + Math.max(0, -s * 0.22);
+        lKnee.x = f.x + s * 0.26;
+        rKnee.x = f.x - s * 0.26;
+      } else if (f.state === "block") {
+        lHand = { x: f.x + d * 0.32, y: headY - 0.08, z: -0.16 };
+        rHand = { x: f.x + d * 0.36, y: headY - 0.12, z: 0.16 };
+        lElbow = { x: f.x + d * 0.28, y: shoulderY - 0.15, z: -0.2 };
+        rElbow = { x: f.x + d * 0.32, y: shoulderY - 0.15, z: 0.2 };
+      } else if (f.state === "punch") {
+        const ext = Math.sin(Math.min(1, t / MOVES.punch.duration) * Math.PI);
+        chest.x += d * ext * 0.2;
+        rElbow = { x: f.x + d * (0.25 + ext * 0.48), y: shoulderY - 0.04, z: 0.15 };
+        rHand = { x: f.x + d * (0.55 + ext * 1.15), y: shoulderY + 0.02, z: 0.08 };
+      } else if (f.state === "kick") {
+        const ext = Math.sin(Math.min(1, t / MOVES.kick.duration) * Math.PI);
+        chest.x -= d * ext * 0.22;
+        rKnee = { x: f.x + d * (0.25 + ext * 0.65), y: hipY + ext * 0.28, z: 0.12 };
+        rFoot = { x: f.x + d * (0.35 + ext * 1.48), y: hipY + ext * 0.42, z: 0.08 };
+      } else if (f.state === "heavy") {
+        const ext = Math.sin(Math.min(1, t / MOVES.heavy.duration) * Math.PI);
+        chest.x += d * ext * 0.18;
+        chest.y += ext * 0.15;
+        head.y += ext * 0.15;
+        rElbow = { x: f.x + d * (0.35 + ext * 0.52), y: shoulderY + ext * 0.18, z: 0.12 };
+        rHand = { x: f.x + d * (0.52 + ext * 0.92), y: shoulderY + ext * 0.85, z: 0.08 };
+      } else if (f.state === "hit") {
+        chest.x -= d * 0.34;
+        head.x -= d * 0.46;
+        lHand.x -= d * 0.25;
+        rHand.x -= d * 0.25;
+      } else if (f.state === "ko") {
+        const fall = Math.min(1, t * 2.4);
+        hip.y = hipY * (1 - fall) + 0.2 * fall;
+        chest.x = f.x - d * fall * 0.72; chest.y = shoulderY * (1 - fall) + 0.22 * fall;
+        head.x = f.x - d * fall * 1.15; head.y = headY * (1 - fall) + 0.22 * fall;
+        lFoot.x = f.x + d * fall * 0.65; rFoot.x = f.x + d * fall * 0.85;
+      }
+
+      return { hip, chest, head, lElbow, rElbow, lHand, rHand, lKnee, rKnee, lFoot, rFoot };
+    }
+
+    function drawFighter(f) {
+      // Ground shadow
+      const sh = project(f.x, 0.01, f.z);
+      if (sh) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.42)";
+        ctx.beginPath();
+        ctx.ellipse(sh.x, sh.y, 0.72 * sh.scale, 0.18 * sh.scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const j = getJointPose(f);
+      // Back limbs
+      drawLimb(j.hip, j.lKnee, 0.2, f.colors.pants);
+      drawLimb(j.lKnee, j.lFoot, 0.17, f.colors.pants);
+      drawLimb(j.chest, j.lElbow, 0.17, f.colors.skin);
+      drawLimb(j.lElbow, j.lHand, 0.15, f.colors.skin);
+      drawSphere(j.lHand, 0.17, f.colors.gloves);
+
+      // Torso & Head
+      drawLimb(j.hip, j.chest, 0.44, f.colors.torso);
+      drawSphere(j.head, 0.26, f.colors.skin, f.colors.stripe);
+
+      // Front limbs
+      drawLimb(j.hip, j.rKnee, 0.21, f.colors.pants);
+      drawLimb(j.rKnee, j.rFoot, 0.18, f.colors.pants);
+      drawLimb(j.chest, j.rElbow, 0.18, f.colors.skin);
+      drawLimb(j.rElbow, j.rHand, 0.16, f.colors.skin);
+      drawSphere(j.rHand, 0.18, f.colors.gloves);
+    }
+
+    /* =====================================================================
+     * 4. INPUT (KEYBOARD + MOBILE TOUCH)
+     * ===================================================================== */
+    const input = { left: false, right: false, jump: false, block: false, punch: false, kick: false, heavy: false };
+
+    const keyMap = {
+      ArrowLeft: "left", KeyA: "left",
+      ArrowRight: "right", KeyD: "right",
+      ArrowUp: "jump", KeyW: "jump", Space: "jump",
+      ArrowDown: "block", KeyS: "block", ShiftLeft: "block", ShiftRight: "block",
+      KeyJ: "punch", KeyZ: "punch",
+      KeyK: "kick", KeyX: "kick",
+      KeyL: "heavy", KeyC: "heavy"
+    };
+
+    window.addEventListener("keydown", e => {
+      if (keyMap[e.code]) { input[keyMap[e.code]] = true; e.preventDefault(); }
+    });
+    window.addEventListener("keyup", e => {
+      if (keyMap[e.code]) input[keyMap[e.code]] = false;
+    });
+
+    document.querySelectorAll(".t-btn").forEach(btn => {
+      const k = btn.dataset.key;
+      const on = e => { e.preventDefault(); input[k] = true; btn.classList.add("active"); };
+      const off = e => { e.preventDefault(); input[k] = false; btn.classList.remove("active"); };
+      btn.addEventListener("touchstart", on, { passive: false });
+      btn.addEventListener("touchend", off, { passive: false });
+      btn.addEventListener("touchcancel", off, { passive: false });
+      btn.addEventListener("mousedown", on);
+      btn.addEventListener("mouseup", off);
+      btn.addEventListener("mouseleave", off);
+    });
+
+    /* =====================================================================
+     * 5. GAME LOOP, AI & ARENA
+     * ===================================================================== */
+    function startAttack(f, moveName) {
+      if (f.state === "hit" || f.state === "ko" || MOVES[f.state]) return;
+      f.state = moveName;
+      f.stateTime = 0;
+      f.hitApplied = false;
+      f.blockActive = false;
+    }
+
+    function updateFighter(f, other, dt, ctrl) {
+      f.stateTime += dt;
+      f.facing = other.x >= f.x ? 1 : -1;
+
+      // Gravity
+      f.vy -= 22 * dt;
+      f.y += f.vy * dt;
+      if (f.y <= 0) { f.y = 0; f.vy = 0; }
+
+      if (f.state === "ko") { f.vx *= 0.88; f.x += f.vx * dt; return; }
+
+      // Attack frame check
+      const move = MOVES[f.state];
+      if (move) {
+        if (!f.hitApplied && f.stateTime >= move.activeStart && f.stateTime <= move.activeEnd) {
+          const dist = Math.abs(other.x - f.x);
+          if (dist <= move.range && Math.abs(other.y - f.y) < 1.35) {
+            f.hitApplied = true;
+            if (other.blockActive) {
+              other.hp = Math.max(0, other.hp - Math.ceil(move.damage * 0.2));
+              other.vx = f.facing * move.knockback * 0.45;
+              spawnSparks((f.x + other.x) / 2, 1.35, 0, "#38bdf8", 7);
+            } else {
+              other.hp = Math.max(0, other.hp - move.damage);
+              other.vx = f.facing * move.knockback;
+              other.state = other.hp <= 0 ? "ko" : "hit";
+              other.stateTime = 0;
+              f.combo++;
+              cam.shake = move.damage * 0.65;
+              spawnSparks((f.x + other.x) / 2, 1.4, 0, "#facc15", 14);
+            }
+          }
+        }
+        if (f.stateTime >= move.duration) {
+          f.state = "idle"; f.stateTime = 0;
+        }
+      } else if (f.state === "hit") {
+        if (f.stateTime >= 0.28) { f.state = "idle"; f.stateTime = 0; }
+      } else {
+        // Free movement
+        f.blockActive = !!ctrl.block;
+        if (ctrl.punch) startAttack(f, "punch");
+        else if (ctrl.kick) startAttack(f, "kick");
+        else if (ctrl.heavy) startAttack(f, "heavy");
+        else if (ctrl.block) { f.state = "block"; f.vx = 0; }
+        else {
+          const speed = 4.6;
+          if (ctrl.left) { f.vx = -speed; f.state = "walk"; }
+          else if (ctrl.right) { f.vx = speed; f.state = "walk"; }
+          else { f.vx = 0; f.state = "idle"; }
+          if (ctrl.jump && f.y === 0) { f.vy = 9.2; f.state = "jump"; }
+        }
+      }
+
+      f.x += f.vx * dt;
+      f.vx *= 0.9;
+      f.x = Math.max(-5.6, Math.min(5.6, f.x));
+    }
+
+    function getAICtrl(ai, target, dt) {
+      ai.aiCooldown -= dt;
+      const dist = Math.abs(target.x - ai.x);
+      const ctrl = { left: false, right: false, jump: false, block: false, punch: false, kick: false, heavy: false };
+      if (dist > 2.0) {
+        if (target.x < ai.x) ctrl.left = true; else ctrl.right = true;
+      } else if (ai.aiCooldown <= 0) {
+        const r = Math.random();
+        if (r < 0.32) ctrl.punch = true;
+        else if (r < 0.56) ctrl.kick = true;
+        else if (r < 0.72) ctrl.heavy = true;
+        else ctrl.block = true;
+        ai.aiCooldown = 0.45 + Math.random() * 0.45;
+      }
+      return ctrl;
+    }
+
+    function drawArena() {
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#0b1120");
+      sky.addColorStop(0.55, "#1e1b4b");
+      sky.addColorStop(1, "#0f172a");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Floor grid
+      ctx.strokeStyle = "rgba(249,115,22,0.22)";
+      ctx.lineWidth = 1.5;
+      for (let x = -8; x <= 8; x += 1) {
+        const a = project(x, 0, -2.5), b = project(x, 0, 8);
+        if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+      for (let z = -2; z <= 8; z += 1) {
+        const a = project(-8, 0, z), b = project(8, 0, z);
+        if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+    }
+
+    function finishMatch(title, sub) {
+      matchRunning = false;
+      document.getElementById("banner-title").textContent = title;
+      document.getElementById("banner-sub").textContent = sub;
+      document.getElementById("start-btn").textContent = "FIGHT AGAIN";
+      document.getElementById("banner").classList.remove("hidden");
+    }
+
+    function resetMatch() {
+      p1 = createFighter(-2.2, 1, p1.colors, false);
+      p2 = createFighter(2.2, -1, p2.colors, true);
+      roundTimer = 99;
+      sparks.length = 0;
+      matchRunning = true;
+      document.getElementById("banner").classList.add("hidden");
+    }
+
+    document.getElementById("start-btn").addEventListener("click", resetMatch);
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (matchRunning) {
+        roundTimer = Math.max(0, roundTimer - dt);
+        updateFighter(p1, p2, dt, input);
+        updateFighter(p2, p1, dt, getAICtrl(p2, p1, dt));
+
+        // Keep fighters from overlapping
+        const minGap = 0.95;
+        if (Math.abs(p1.x - p2.x) < minGap) {
+          const mid = (p1.x + p2.x) / 2;
+          const dir = p1.x <= p2.x ? -1 : 1;
+          p1.x = mid + dir * (minGap / 2);
+          p2.x = mid - dir * (minGap / 2);
+        }
+
+        if (p1.hp <= 0) finishMatch("DEFEAT", "Shadow knocked out Tiger.");
+        else if (p2.hp <= 0) finishMatch("VICTORY!", "Tiger knocked out Shadow.");
+        else if (roundTimer <= 0) finishMatch("TIME UP", p1.hp >= p2.hp ? "Tiger wins on points!" : "Shadow wins on points.");
+      }
+
+      // Dynamic tracking camera
+      cam.x += (((p1.x + p2.x) * 0.5) - cam.x) * 0.08;
+      cam.shake *= 0.85;
+
+      // Render
+      drawArena();
+      drawFighter(p1);
+      drawFighter(p2);
+
+      // Hit sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.vy -= 14 * dt; s.life -= dt;
+        const p = project(s.x, s.y, s.z);
+        if (p && s.life > 0) {
+          ctx.fillStyle = s.color;
+          ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+        } else sparks.splice(i, 1);
+      }
+
+      // HUD sync
+      document.getElementById("p1-hp").style.width = `${p1.hp}%`;
+      document.getElementById("p2-hp").style.width = `${p2.hp}%`;
+      document.getElementById("p1-hp-text").textContent = Math.ceil(p1.hp);
+      document.getElementById("p2-hp-text").textContent = Math.ceil(p2.hp);
+      document.getElementById("timer").textContent = Math.ceil(roundTimer);
+      document.getElementById("combo").textContent = p1.combo > 1 ? `${p1.combo} HIT` : "";
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
