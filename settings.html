@@ -5,449 +5,493 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#06101b">
-    <title>NEXA — Settings</title>
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="NEXA Settings">
+    <title>NEXA Settings</title>
     <link rel="icon" type="image/jpeg" href="images/hub.jpg">
 
-    <link rel="stylesheet" href="home.css">
+    <!-- Must run first: remembers if the visitor arrived from a
+         "reset password" email link, before supabase.js clears the URL. -->
+    <script>
+        window.__nexaAuthHash = window.location.hash || "";
+        window.__nexaRecovery = /type=recovery/.test(window.__nexaAuthHash);
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <link rel="stylesheet" href="Nexa nav.css">
-    <link rel="stylesheet" href="settings.css">
     <link rel="stylesheet" href="nexa-theme.css">
+    <link rel="stylesheet" href="settings.css">
 </head>
 
-<body>
+<body class="settings-body">
 
-<div class="nexa-app">
 
-    <!-- ================= SHARED SIDEBAR ================= -->
+<!-- ================= SHARED SIDEBAR (same as Home + Messages) ================= -->
 
-    <aside class="sidebar" aria-label="Main navigation">
+<aside class="sidebar" aria-label="Main navigation">
 
-        <div class="sidebar-brand">
-            <a href="home.html" class="logo">NEXA</a>
-            <span class="brand-status">SOCIAL</span>
+    <div class="sidebar-brand">
+        <a href="home.html" class="logo" id="nexaAILogo" title="Talk to NEXA AI">NEXA</a>
+        <span class="brand-status">SOCIAL</span>
+    </div>
+
+    <nav class="main-nav">
+
+        <a href="home.html" class="nav-item">
+            <span class="nav-icon">⌂</span><span class="nav-label">Home</span>
+        </a>
+
+        <a href="people.html" class="nav-item">
+            <span class="nav-icon">◉</span><span class="nav-label">People</span>
+        </a>
+
+        <a href="messages.html" class="nav-item">
+            <span class="nav-icon">✉</span><span class="nav-label">Messages</span>
+            <span class="nav-badge" data-unread-badge hidden>0</span>
+        </a>
+
+        <a href="reels.html" class="nav-item">
+            <span class="nav-icon">📽️</span><span class="nav-label">Reels</span>
+        </a>
+
+        <a href="profile.html" class="nav-item">
+            <span class="nav-icon">●</span><span class="nav-label">Profile</span>
+        </a>
+
+        <a href="games.html" class="nav-item">
+            <span class="nav-icon">🎮</span><span class="nav-label">Games</span>
+        </a>
+
+        <a href="settings.html" class="nav-item active" aria-current="page">
+            <span class="nav-icon">⚙</span><span class="nav-label">Settings</span>
+        </a>
+
+        <div class="nav-divider"></div>
+
+        <a href="about.html" class="nav-item">
+            <span class="nav-icon">ⓘ</span><span class="nav-label">About</span>
+        </a>
+
+        <a href="contact.html" class="nav-item">
+            <span class="nav-icon">☏</span><span class="nav-label">Contact</span>
+        </a>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+
+        <div class="sidebar-promo">
+            <span class="promo-icon">✦</span>
+            <div>
+                <strong>Welcome to NEXA</strong>
+                <small>Connect. Share. Discover.</small>
+            </div>
         </div>
 
-        <nav class="main-nav">
+        <button id="logoutButton" class="logout-btn" type="button">
+            <span class="logout-icon">↪</span><span>Logout</span>
+        </button>
 
-            <a href="home.html" class="nav-item">
-                <span class="nav-icon">⌂</span><span class="nav-label">Home</span>
-            </a>
+    </div>
 
-            <a href="people.html" class="nav-item">
-                <span class="nav-icon">◉</span><span class="nav-label">People</span>
-            </a>
+</aside>
 
-            <a href="messages.html" class="nav-item">
-                <span class="nav-icon">✉</span><span class="nav-label">Messages</span>
-                <span class="nav-badge" data-unread-badge hidden>0</span>
-            </a>
 
-            <a href="reels.html" class="nav-item">
-                <span class="nav-icon">📽️</span><span class="nav-label">Reels</span>
-            </a>
+<!-- ================= SETTINGS PAGE ================= -->
 
-            <a href="profile.html" class="nav-item">
-                <span class="nav-icon">●</span><span class="nav-label">Profile</span>
-            </a>
+<div class="settings-page" id="settingsPage">
 
-            <a href="games.html" class="nav-item">
-                <span class="nav-icon">🎮</span><span class="nav-label">Games</span>
-            </a>
+    <div class="settings-bg" aria-hidden="true">
+        <span class="settings-orb settings-orb-one"></span>
+        <span class="settings-orb settings-orb-two"></span>
+        <span class="settings-grid"></span>
+    </div>
 
-            <a href="settings.html" class="nav-item active" aria-current="page">
-                <span class="nav-icon">⚙</span><span class="nav-label">Settings</span>
-            </a>
+    <main class="settings-main">
 
-            <div class="nav-divider"></div>
+        <!-- HERO -->
 
-            <a href="about.html" class="nav-item">
-                <span class="nav-icon">ⓘ</span><span class="nav-label">About</span>
-            </a>
+        <header class="settings-hero">
 
-            <a href="contact.html" class="nav-item">
-                <span class="nav-icon">☏</span><span class="nav-label">Contact</span>
-            </a>
+            <div class="hero-avatar" id="heroAvatar" aria-hidden="true">N</div>
 
-        </nav>
+            <div class="hero-text">
+                <span class="eyebrow">NEXA SETTINGS</span>
+                <h1 id="heroName">Your settings</h1>
+                <p id="heroEmail">Loading your account…</p>
 
-        <div class="sidebar-bottom">
-
-            <div class="sidebar-promo">
-                <span class="promo-icon">✦</span>
-                <div>
-                    <strong>Welcome to NEXA</strong>
-                    <small>Connect. Share. Discover.</small>
+                <div class="hero-chips">
+                    <span class="chip" id="heroUsername">@nexa</span>
+                    <span class="chip chip-ok" id="heroVerified" hidden>Email verified</span>
+                    <span class="chip" id="heroSince" hidden>Member since —</span>
                 </div>
-            </div>
-
-            <button id="logoutButton" class="logout-btn" type="button">
-                <span class="logout-icon">↪</span><span>Logout</span>
-            </button>
-
-        </div>
-
-    </aside>
-
-
-    <!-- ================= MAIN ================= -->
-
-    <main class="main-content">
-
-        <header class="topbar">
-
-            <a href="home.html" class="mobile-logo">NEXA</a>
-
-            <div class="st-topbar-title">
-                <strong>Settings</strong>
-            </div>
-
-            <div class="topbar-actions">
-                <a href="messages.html" class="topbar-btn" title="Messages" aria-label="Messages">✉</a>
-                <a href="profile.html" class="mini-profile" aria-label="Open profile">
-                    <div class="mini-avatar" id="miniAvatar">N</div>
-                </a>
             </div>
 
         </header>
 
-        <div id="notificationArea" class="notification-area" aria-live="polite"></div>
 
+        <!-- PASSWORD RECOVERY (only appears after clicking the email link) -->
 
-        <div class="settings-page">
+        <section class="card recovery-card" id="recoveryCard" hidden>
 
-            <!-- HERO -->
+            <header class="card-head">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div>
+                    <h2>Set a new password</h2>
+                    <p>You opened the reset link. Choose a new password for your account.</p>
+                </div>
+            </header>
 
-            <section class="st-hero">
+            <form id="recoveryForm" class="form" novalidate>
 
-                <div class="st-hero-avatar keep-color" id="heroAvatar">N</div>
-
-                <div class="st-hero-text">
-                    <span class="home-eyebrow">YOUR ACCOUNT</span>
-                    <h1 id="heroName">Settings</h1>
-                    <p><span id="heroUsername">@nexa</span> · <span id="heroSince">Member of NEXA</span></p>
+                <div class="field">
+                    <label for="recoveryNew">New password</label>
+                    <div class="input-wrap">
+                        <input type="password" id="recoveryNew" autocomplete="new-password" placeholder="At least 8 characters">
+                        <button type="button" class="eye" data-eye="recoveryNew" aria-label="Show password">Show</button>
+                    </div>
                 </div>
 
-                <div class="st-hero-actions">
-                    <a class="intro-action secondary" href="profile.html">View profile</a>
-                    <button type="button" class="intro-action primary" id="heroLogout">Log out</button>
+                <div class="field">
+                    <label for="recoveryConfirm">Confirm new password</label>
+                    <div class="input-wrap">
+                        <input type="password" id="recoveryConfirm" autocomplete="new-password" placeholder="Type it again">
+                        <button type="button" class="eye" data-eye="recoveryConfirm" aria-label="Show password">Show</button>
+                    </div>
                 </div>
 
-            </section>
+                <p class="form-message" id="recoveryMessage" role="status" aria-live="polite"></p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn primary" id="recoveryButton">Save new password</button>
+                </div>
+
+            </form>
+
+        </section>
 
 
-            <div class="st-layout">
+        <!-- SECTION TABS -->
 
-                <!-- TABS -->
-
-                <nav class="st-tabs" id="stTabs" aria-label="Settings sections">
-                    <button type="button" class="st-tab active" data-tab="profile"><span>👤</span>Profile</button>
-                    <button type="button" class="st-tab" data-tab="account"><span>🔐</span>Account</button>
-                    <button type="button" class="st-tab" data-tab="appearance"><span>🎨</span>Appearance</button>
-                    <button type="button" class="st-tab" data-tab="chat"><span>💬</span>Chat</button>
-                    <button type="button" class="st-tab" data-tab="notifications"><span>🔔</span>Notifications</button>
-                    <button type="button" class="st-tab" data-tab="data"><span>🗂️</span>Data &amp; account</button>
-                </nav>
+        <nav class="settings-tabs" id="settingsTabs" aria-label="Settings sections">
+            <a href="#profile" class="tab active" data-tab="profile">Profile</a>
+            <a href="#security" class="tab" data-tab="security">Security</a>
+            <a href="#appearance" class="tab" data-tab="appearance">Theme</a>
+            <a href="#wallpaper" class="tab" data-tab="wallpaper">Chat picture</a>
+            <a href="#voice" class="tab" data-tab="voice">NEXA AI</a>
+            <a href="#session" class="tab" data-tab="session">Session</a>
+        </nav>
 
 
-                <div class="st-panels">
+        <!-- PROFILE -->
 
-                    <!-- ============ PROFILE ============ -->
+        <section class="card" id="profile">
 
-                    <section class="st-card" data-panel="profile">
+            <header class="card-head">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <div>
+                    <h2>Profile</h2>
+                    <p>How other people see you on NEXA.</p>
+                </div>
+            </header>
 
-                        <header class="st-card-head">
-                            <span class="section-eyebrow">PROFILE</span>
-                            <h2>Edit your profile</h2>
-                            <p>This is what other people see on NEXA.</p>
-                        </header>
+            <form id="profileForm" class="form" novalidate>
 
-                        <div class="st-photo">
+                <div class="field">
+                    <label for="profileName">Full name</label>
+                    <input type="text" id="profileName" maxlength="60" autocomplete="name" placeholder="Your name">
+                </div>
 
-                            <div class="st-photo-preview keep-color" id="photoPreview">N</div>
+                <div class="field">
+                    <label for="profileUsername">Username</label>
+                    <div class="input-wrap prefixed">
+                        <span class="prefix">@</span>
+                        <input type="text" id="profileUsername" maxlength="24" autocomplete="username" placeholder="username" autocapitalize="none" spellcheck="false">
+                    </div>
+                    <small class="hint">3 to 24 characters. Letters, numbers, dots and underscores.</small>
+                </div>
 
-                            <div class="st-photo-actions">
-                                <label for="photoInput" class="st-btn secondary">📷 Change photo</label>
-                                <button type="button" class="st-btn ghost" id="photoRemove">Remove photo</button>
-                                <input type="file" id="photoInput" accept="image/*" hidden>
-                            </div>
+                <div class="field">
+                    <label for="profileBio">Bio <span class="counter" id="bioCounter">0 / 160</span></label>
+                    <textarea id="profileBio" rows="3" maxlength="160" placeholder="Tell people a little about you"></textarea>
+                </div>
 
-                        </div>
+                <div class="field">
+                    <label for="profileEmail">Email</label>
+                    <input type="email" id="profileEmail" disabled>
+                    <small class="hint">Your email is used to sign in and cannot be changed here.</small>
+                </div>
 
-                        <label class="st-field">
-                            <span>Name</span>
-                            <input type="text" id="nameInput" maxlength="80" autocomplete="name" placeholder="Your name">
+                <p class="form-message" id="profileMessage" role="status" aria-live="polite"></p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn primary" id="profileButton">Save profile</button>
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- SECURITY -->
+
+        <section class="card" id="security">
+
+            <header class="card-head">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div>
+                    <h2>Security</h2>
+                    <p>Keep your account safe with a strong password.</p>
+                </div>
+            </header>
+
+            <form id="passwordForm" class="form" novalidate>
+
+                <h3 class="sub-title">Change password</h3>
+
+                <div class="field">
+                    <label for="currentPassword">Current password</label>
+                    <div class="input-wrap">
+                        <input type="password" id="currentPassword" autocomplete="current-password" placeholder="Your current password">
+                        <button type="button" class="eye" data-eye="currentPassword" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="newPassword">New password</label>
+                    <div class="input-wrap">
+                        <input type="password" id="newPassword" autocomplete="new-password" placeholder="At least 8 characters">
+                        <button type="button" class="eye" data-eye="newPassword" aria-label="Show password">Show</button>
+                    </div>
+
+                    <div class="strength" id="strengthBars" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                    <small class="hint" id="strengthLabel">Password strength</small>
+                </div>
+
+                <div class="field">
+                    <label for="confirmPassword">Confirm new password</label>
+                    <div class="input-wrap">
+                        <input type="password" id="confirmPassword" autocomplete="new-password" placeholder="Type it again">
+                        <button type="button" class="eye" data-eye="confirmPassword" aria-label="Show password">Show</button>
+                    </div>
+                </div>
+
+                <p class="form-message" id="passwordMessage" role="status" aria-live="polite"></p>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn primary" id="passwordButton">Update password</button>
+                </div>
+
+            </form>
+
+            <div class="divider-line"></div>
+
+            <div class="forgot-box">
+
+                <div>
+                    <h3 class="sub-title">Forgot your password?</h3>
+                    <p class="muted">
+                        We will email a secure reset link to
+                        <strong id="resetEmailText">your email</strong>.
+                        Open it on this device to choose a new password.
+                    </p>
+                </div>
+
+                <button type="button" class="btn ghost" id="resetButton">Send reset link</button>
+
+            </div>
+
+            <p class="form-message" id="resetMessage" role="status" aria-live="polite"></p>
+
+        </section>
+
+
+        <!-- THEME -->
+
+        <section class="card" id="appearance">
+
+            <header class="card-head">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                </div>
+                <div>
+                    <h2>NEXA theme</h2>
+                    <p>Pick the color that feels like you. It changes right away.</p>
+                </div>
+            </header>
+
+            <div class="theme-grid" id="themeGrid" role="radiogroup" aria-label="NEXA theme"></div>
+
+            <p class="form-message" id="themeMessage" role="status" aria-live="polite"></p>
+
+        </section>
+
+
+        <!-- CHAT PICTURE -->
+
+        <section class="card" id="wallpaper">
+
+            <header class="card-head">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                </div>
+                <div>
+                    <h2>Chat picture</h2>
+                    <p>Choose the picture behind your conversations in Messages.</p>
+                </div>
+            </header>
+
+            <div class="wallpaper-layout">
+
+                <div class="wallpaper-preview" id="wallpaperPreview" aria-label="Chat picture preview">
+
+                    <div class="preview-top">
+                        <span class="preview-dot"></span>
+                        <strong>Preview</strong>
+                    </div>
+
+                    <div class="preview-messages">
+                        <div class="preview-bubble received">Hey! How is your day going?</div>
+                        <div class="preview-bubble sent">Great, I just changed my chat picture.</div>
+                        <div class="preview-bubble received">Looks amazing ✨</div>
+                    </div>
+
+                </div>
+
+                <div class="wallpaper-controls">
+
+                    <div class="wallpaper-grid" id="wallpaperGrid" role="radiogroup" aria-label="Chat pictures"></div>
+
+                    <div class="wallpaper-actions">
+
+                        <label for="wallpaperUpload" class="btn ghost upload-btn">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></svg>
+                            Upload your own
                         </label>
+                        <input type="file" id="wallpaperUpload" accept="image/*" hidden>
 
-                        <label class="st-field">
-                            <span>Username</span>
-                            <div class="st-input-wrap">
-                                <em>@</em>
-                                <input type="text" id="usernameInput" maxlength="30" autocomplete="username" placeholder="username">
-                                <b id="usernameStatus"></b>
-                            </div>
-                            <small id="usernameHint">Letters, numbers, dots and underscores. 3 to 30 characters.</small>
-                        </label>
+                        <button type="button" class="btn subtle" id="wallpaperRemove">Remove picture</button>
 
-                        <label class="st-field">
-                            <span>Bio</span>
-                            <textarea id="bioInput" maxlength="160" placeholder="Tell people about yourself..."></textarea>
-                            <small><span id="bioCount">0</span> / 160</small>
-                        </label>
+                    </div>
 
-                        <div class="st-actions">
-                            <button type="button" class="st-btn primary" id="saveProfile">Save profile</button>
-                        </div>
-
-                    </section>
-
-
-                    <!-- ============ ACCOUNT ============ -->
-
-                    <section class="st-card" data-panel="account" hidden>
-
-                        <header class="st-card-head">
-                            <span class="section-eyebrow">ACCOUNT</span>
-                            <h2>Sign-in details</h2>
-                            <p>Your email and password.</p>
-                        </header>
-
-                        <div class="st-info-grid">
-                            <div><small>User ID</small><strong id="infoId">—</strong></div>
-                            <div><small>Member since</small><strong id="infoSince">—</strong></div>
-                        </div>
-
-                        <div id="emailBlock">
-
-                            <label class="st-field">
-                                <span>Email</span>
-                                <input type="email" id="emailInput" autocomplete="email" placeholder="you@example.com">
-                            </label>
-
-                            <label class="st-field" id="emailPasswordField">
-                                <span>Current password (to confirm)</span>
-                                <input type="password" id="emailPassword" autocomplete="current-password" placeholder="Current password">
-                            </label>
-
-                            <div class="st-actions">
-                                <button type="button" class="st-btn primary" id="saveEmail">Save email</button>
-                            </div>
-
-                        </div>
-
-                        <p class="st-note" id="emailMissing" hidden>
-                            No email is saved on your account, so there is nothing to change here.
-                        </p>
-
-                    </section>
-
-
-                    <section class="st-card" data-panel="account" hidden>
-
-                        <header class="st-card-head">
-                            <span class="section-eyebrow">SECURITY</span>
-                            <h2>Change password</h2>
-                            <p>Use at least 8 characters. A longer password with numbers and symbols is stronger.</p>
-                        </header>
-
-                        <div id="passwordBlock">
-
-                            <label class="st-field" id="currentPasswordField">
-                                <span>Current password</span>
-                                <div class="st-input-wrap">
-                                    <input type="password" id="currentPassword" autocomplete="current-password" placeholder="Current password">
-                                    <button type="button" class="st-eye" data-eye="currentPassword" aria-label="Show password">👁</button>
-                                </div>
-                            </label>
-
-                            <label class="st-field">
-                                <span>New password</span>
-                                <div class="st-input-wrap">
-                                    <input type="password" id="newPassword" autocomplete="new-password" placeholder="New password">
-                                    <button type="button" class="st-eye" data-eye="newPassword" aria-label="Show password">👁</button>
-                                </div>
-                                <div class="st-meter"><i id="meterBar"></i></div>
-                                <small id="meterText">Type a new password.</small>
-                            </label>
-
-                            <label class="st-field">
-                                <span>Confirm new password</span>
-                                <div class="st-input-wrap">
-                                    <input type="password" id="confirmPassword" autocomplete="new-password" placeholder="Repeat the new password">
-                                    <button type="button" class="st-eye" data-eye="confirmPassword" aria-label="Show password">👁</button>
-                                </div>
-                            </label>
-
-                            <div class="st-actions">
-                                <button type="button" class="st-btn primary" id="savePassword">Update password</button>
-                            </div>
-
-                        </div>
-
-                        <p class="st-note" id="passwordMissing" hidden></p>
-
-                    </section>
-
-
-                    <!-- ============ APPEARANCE ============ -->
-
-                    <section class="st-card" data-panel="appearance" hidden>
-
-                        <header class="st-card-head">
-                            <span class="section-eyebrow">APPEARANCE</span>
-                            <h2>NEXA colour</h2>
-                            <p>Pick the colour of NEXA. It changes on every page, on this device.</p>
-                        </header>
-
-                        <div class="st-swatches" id="swatches"></div>
-
-                        <label class="st-field">
-                            <span>Fine tune</span>
-                            <input type="range" id="hueRange" min="-180" max="180" step="1" value="0">
-                        </label>
-
-                        <div class="st-preview">
-                            <span class="st-preview-chip keep-color" id="previewChip"></span>
-                            <div>
-                                <strong id="previewName">Ocean</strong>
-                                <small>Your colour</small>
-                            </div>
-                            <button type="button" class="st-btn ghost" id="hueReset">Reset to default</button>
-                        </div>
-
-                        <div class="st-toggle">
-                            <div>
-                                <strong>Reduce motion</strong>
-                                <small>Turns off most animations, glows and moving effects.</small>
-                            </div>
-                            <label class="switch"><input type="checkbox" id="optMotion"><span></span></label>
-                        </div>
-
-                    </section>
-
-
-                    <!-- ============ CHAT ============ -->
-
-                    <section class="st-card" data-panel="chat" hidden>
-
-                        <header class="st-card-head">
-                            <span class="section-eyebrow">CHAT</span>
-                            <h2>Chat wallpaper</h2>
-                            <p>The picture behind your messages in the Messages page.</p>
-                        </header>
-
-                        <div class="st-wallpapers" id="wallpapers"></div>
-
-                        <div class="st-actions left">
-                            <label for="wallpaperInput" class="st-btn secondary">🖼️ Upload your own</label>
-                            <input type="file" id="wallpaperInput" accept="image/*" hidden>
-                            <button type="button" class="st-btn ghost" id="wallpaperNone">No wallpaper</button>
-                        </div>
-
-                        <div class="st-chat-preview" id="chatPreview">
-                            <div class="bubble in">Hey! How are you?</div>
-                            <div class="bubble out">All good. Love the new look ✨</div>
-                            <div class="bubble in">Same here 💙</div>
-                        </div>
-
-                    </section>
-
-
-                    <!-- ============ NOTIFICATIONS ============ -->
-
-                    <section class="st-card" data-panel="notifications" hidden>
-
-                        <header class="st-card-head">
-                            <span class="section-eyebrow">NOTIFICATIONS</span>
-                            <h2>What you see</h2>
-                            <p>Choose which alerts show up while you use NEXA.</p>
-                        </header>
-
-                        <div class="st-toggle">
-                            <div>
-                                <strong>Unread message count</strong>
-                                <small>The red number on Messages in the menu and top bar.</small>
-                            </div>
-                            <label class="switch"><input type="checkbox" id="optBadges"><span></span></label>
-                        </div>
-
-                        <div class="st-toggle">
-                            <div>
-                                <strong>Notification dot</strong>
-                                <small>The blue dot on the heart when you have new likes or comments.</small>
-                            </div>
-                            <label class="switch"><input type="checkbox" id="optDot"><span></span></label>
-                        </div>
-
-                    </section>
-
-
-                    <!-- ============ DATA ============ -->
-
-                    <section class="st-card" data-panel="data" hidden>
-
-                        <header class="st-card-head">
-                            <span class="section-eyebrow">YOUR DATA</span>
-                            <h2>Download your data</h2>
-                            <p>Get a copy of your profile, posts, stories and friends as a file.</p>
-                        </header>
-
-                        <div class="st-actions left">
-                            <button type="button" class="st-btn secondary" id="exportData">⬇ Download my data</button>
-                        </div>
-
-                    </section>
-
-
-                    <section class="st-card danger" data-panel="data" hidden>
-
-                        <header class="st-card-head">
-                            <span class="section-eyebrow">DANGER ZONE</span>
-                            <h2>Delete account</h2>
-                            <p>This permanently removes your profile, posts, stories and friends. It cannot be undone.</p>
-                        </header>
-
-                        <label class="st-field">
-                            <span>Type DELETE to confirm</span>
-                            <input type="text" id="deleteConfirm" autocomplete="off" placeholder="DELETE">
-                        </label>
-
-                        <div class="st-actions left">
-                            <button type="button" class="st-btn danger" id="deleteAccount" disabled>Delete my account</button>
-                        </div>
-
-                    </section>
+                    <small class="hint">Your picture is resized and kept on this device. Open Messages to see it.</small>
 
                 </div>
 
             </div>
 
-        </div>
+            <p class="form-message" id="wallpaperMessage" role="status" aria-live="polite"></p>
+
+        </section>
+
+
+        <!-- NEXA AI VOICE -->
+
+        <section class="card" id="voice">
+
+            <header class="card-head">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+                </div>
+                <div>
+                    <h2>NEXA AI voice</h2>
+                    <p>Choose the voice you hear when you tap the NEXA logo and talk to Nexa AI.</p>
+                </div>
+            </header>
+
+            <div class="voice-grid" id="voiceGrid" role="radiogroup" aria-label="NEXA AI voice">
+
+                <button type="button" class="voice-card" data-voice="male" role="radio" aria-checked="false">
+                    <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <strong>Male voice</strong>
+                    <small>Calm and friendly</small>
+                </button>
+
+                <button type="button" class="voice-card" data-voice="female" role="radio" aria-checked="false">
+                    <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <strong>Female voice</strong>
+                    <small>Warm and bright</small>
+                </button>
+
+            </div>
+
+            <small class="hint">The new voice starts the next time you tap the logo.</small>
+
+            <p class="form-message" id="voiceMessage" role="status" aria-live="polite"></p>
+
+        </section>
+
+
+        <!-- SESSION -->
+
+        <section class="card" id="session">
+
+            <header class="card-head">
+                <div class="card-icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+                </div>
+                <div>
+                    <h2>Session</h2>
+                    <p>You are signed in as <strong id="sessionEmail">—</strong>.</p>
+                </div>
+            </header>
+
+            <div class="form-actions left">
+                <button type="button" class="btn danger" id="sessionLogout">Log out</button>
+            </div>
+
+        </section>
+
+        <footer class="settings-footer">NEXA · Connect. Discover. Belong.</footer>
 
     </main>
 
 </div>
 
 
+<!-- ================= SHARED MOBILE BAR ================= -->
+
 <nav class="mobile-nav" aria-label="Mobile navigation">
 
-    <a href="home.html" class="mobile-nav-item"><span>⌂</span><small>Home</small></a>
+    <a href="home.html" class="mobile-nav-item">
+        <span>⌂</span><small>Home</small>
+    </a>
 
-    <a href="people.html" class="mobile-nav-item"><span>◉</span><small>People</small></a>
+    <a href="people.html" class="mobile-nav-item">
+        <span>◉</span><small>People</small>
+    </a>
 
     <a href="messages.html" class="mobile-nav-item">
         <span>✉</span><small>Messages</small>
         <span class="mobile-nav-badge" data-unread-badge hidden>0</span>
     </a>
 
-    <a href="profile.html" class="mobile-nav-item"><span>●</span><small>Profile</small></a>
+    <a href="profile.html" class="mobile-nav-item">
+        <span>●</span><small>Profile</small>
+    </a>
 
 </nav>
 
+<div class="settings-toasts" id="settingsToasts" aria-live="polite" aria-atomic="true"></div>
+
+
+<!-- ================= SCRIPTS ================= -->
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script src="nexa-theme.js"></script>
 <script src="Nexa-nav.js"></script>
+<script src="nexa-ai-voice.js"></script>
+<script src="nexa-ai-badge.js"></script>
 <script src="settings.js"></script>
 
 </body>
