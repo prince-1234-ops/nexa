@@ -24,12 +24,44 @@
         style.id = "nexa-empty-styles";
 
         style.textContent = `
+            /* ---------- empty box layout ---------- */
+
+            .messages-shell > #emptyChatState {
+                position: relative !important;
+                inset: auto !important;
+                flex: 1 1 0;
+                grid-column: 2 / -1;
+                width: 100%;
+                height: 100%;
+                min-width: 0;
+                min-height: 0;
+                overflow: hidden;
+            }
+
             #emptyChatState {
                 place-content: center;
                 place-items: center;
                 text-align: center;
-                gap: 14px;
             }
+
+            #emptyChatState .empty-chat-content {
+                position: relative;
+                z-index: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+            }
+
+            /* On phones the conversation list is the whole screen. */
+            @media (max-width: 820px) {
+                #emptyChatState {
+                    display: none !important;
+                }
+            }
+
+            /* ---------- orbit hero ---------- */
 
             .nexa-empty-hero {
                 --size: min(380px, 46vh);
@@ -324,12 +356,24 @@
             return;
         }
 
+        /* 1. The empty box sits INSIDE the chat box in messages.html.
+              messages.js hides the chat box when no chat is open, so
+              the empty box was hidden too. Move it out, right after
+              the chat box. */
+        var chatSection = document.getElementById("chatSection");
+        var shell = document.querySelector(".messages-shell");
+
+        if (shell && chatSection && emptyState.parentElement === chatSection) {
+            shell.insertBefore(emptyState, chatSection.nextSibling);
+        }
+
         injectStyles();
 
-        /* Hide the old content, but keep the button */
+        /* 2. Hide the old icon, title and text, but keep the button. */
+        var container = emptyState.querySelector(".empty-chat-content") || emptyState;
         var button = document.getElementById("emptyNewMessageButton");
 
-        Array.prototype.forEach.call(emptyState.children, function (child) {
+        Array.prototype.forEach.call(container.children, function (child) {
 
             if (button && (child === button || child.contains(button))) {
                 return;
@@ -338,13 +382,14 @@
             child.style.display = "none";
         });
 
+        /* 3. Add the new hero at the top. */
         var hero = document.createElement("div");
 
         hero.id = "nexaEmptyHero";
         hero.className = "nexa-empty-hero";
         hero.innerHTML = buildMarkup();
 
-        emptyState.insertBefore(hero, emptyState.firstChild);
+        container.insertBefore(hero, container.firstChild);
     }
 
     if (document.readyState === "loading") {
