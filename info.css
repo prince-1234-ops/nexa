@@ -785,3 +785,21 @@ button, input {
         font-size: 12px;
     }
 }
+
+
+/* NEXA SEARCH FIX */
+
+.guide-card.search-hidden {
+    display: none !important;
+}
+
+.empty-search {
+    display: none;
+    text-align: center;
+    padding: 25px;
+    margin-top: 20px;
+    color: #a5b5c8;
+    border: 1px dashed rgba(142,190,231,.25);
+    border-radius: 14px;
+}
+
