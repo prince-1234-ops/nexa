@@ -15,28 +15,25 @@
         #chatAvatar img, .nx-pic img { position: absolute !important; inset: 0;
             width: 100% !important; height: 100% !important; max-width: none;
             object-fit: cover; border-radius: 50% !important; }
-        .nx-pic { grid-area: pic; display: grid; place-items: center; font-weight: 700;
+        .nx-pic { display: grid; place-items: center; font-weight: 700; overflow: visible;
             background: linear-gradient(145deg, #347eae, #142d45); }
-        #conversationsList button.conversationButton { position: relative !important;
-            display: grid !important; width: 100%; text-align: left;
+        /* row: picture on the left, name box on the right */
+        #conversationsList > div.nx-row { display: flex !important; flex-direction: row !important;
+            align-items: center; gap: 12px; padding-left: 6px; flex-shrink: 0; }
+        #conversationsList > div.nx-row > button.conversationButton { flex: 1 1 0; min-width: 0;
+            text-align: left; padding: 12px 14px !important;
             grid-template-columns: minmax(0, 1fr) auto !important;
-            grid-template-areas: "name badge" "preview badge" !important;
-            align-items: center; column-gap: 10px; min-height: 76px;
-            padding: 12px 14px 12px 78px !important; }
-        /* the picture has its own space on the left, away from the text */
-        #conversationsList button.conversationButton > .nx-pic {
-            position: absolute !important; left: 14px !important; top: 50% !important;
-            margin: -24px 0 0 !important; transform: none !important; }
-        /* one picture only: hide any other picture or extra item in a chat row */
-        .conversationButton > :not(.nx-pic):not(.nx-name):not(.nx-preview):not(.nx-badge),
-        #conversationsList > div > .conversationButton ~ *,
-        #conversationsList > div > :has(~ .conversationButton),
-        .conversationButton::before, .conversationButton::after,
+            grid-template-areas: "name badge" "preview badge" !important; }
+        #conversationsList > div.nx-row > :not(.nx-pic):not(.conversationButton),
+        #conversationsList button.conversationButton img,
+        #conversationsList button.conversationButton > :not(.nx-name):not(.nx-preview):not(.nx-badge),
+        #conversationsList button.conversationButton::before,
+        #conversationsList button.conversationButton::after,
+        .nx-name::before, .nx-preview::before,
         #chatAvatar > img ~ img { display: none !important; }
         #conversationsList button.conversationButton > .nx-name,
-        #conversationsList button.conversationButton > .nx-preview {
-            position: static !important; margin: 0 !important; padding: 0 !important;
-            transform: none !important; text-align: left; }
+        #conversationsList button.conversationButton > .nx-preview { position: static !important;
+            margin: 0 !important; padding: 0 !important; transform: none !important; }
         .conversationButton > .nx-name { grid-area: name; }
         .conversationButton > .nx-preview { grid-area: preview; }
         .conversationButton > .nx-badge { grid-area: badge; }
@@ -70,11 +67,14 @@
                     }
                 }
             }
-            let pic = button.querySelector(".nx-pic");
+            const row = button.parentElement;
+            row.classList.add("nx-row");
+            let pic = row.querySelector(":scope > .nx-pic");
             if (!pic) {
                 const person = findUserById(id) || {};
                 pic = document.createElement("span");
                 pic.className = "nx-pic";
+                pic.dataset.userId = id;
                 if (person.profile_picture) {
                     const img = document.createElement("img");
                     img.src = person.profile_picture;
@@ -83,7 +83,7 @@
                 } else {
                     pic.textContent = String(person.name || "N").trim().charAt(0).toUpperCase();
                 }
-                button.prepend(pic);
+                row.insertBefore(pic, button);
             }
             pic.classList.toggle("nx-story", hasNew(id));
         });
@@ -151,7 +151,7 @@
     document.addEventListener("click", (event) => {
         let id = null;
         const pic = event.target.closest(".nx-pic");
-        if (pic) id = pic.closest(".conversationButton").dataset.userId;
+        if (pic) id = pic.dataset.userId;
         else if (event.target.closest("#chatAvatar") && selectedFriend) id = String(selectedFriend.id);
         if (!id) return;
 
