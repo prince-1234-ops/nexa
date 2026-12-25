@@ -1,3 +1,66 @@
+/* Keeps Nexa AI talking while you move between pages */
+(function () {
+  // Are we a page shown inside the page that holds the call?
+  let host = window;
+  try {
+    if (window.parent !== window && window.parent.nexaKeepAlive) host = window.parent;
+  } catch (_) {}
+  window.nexaVoiceHost = host;
+
+  if (host !== window) {
+    // Tapping the logo here controls the same call
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#nexaAILogo") || !host.NexaVoice) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      host.NexaVoice.start();
+    }, true);
+    return;
+  }
+
+  window.nexaKeepAlive = true;
+  let frame = null;
+
+  function open(url) {
+    document.querySelectorAll("video, audio").forEach((m) => m.pause());
+    frame = document.createElement("iframe");
+    frame.allow = "autoplay; fullscreen; clipboard-write; web-share";
+    frame.style.cssText =
+      "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99990;background:#000";
+    for (const el of document.body.children) {
+      if (el.id !== "nexaVoiceOverlay") el.style.setProperty("display", "none", "important");
+    }
+    frame.addEventListener("load", () => {
+      const now = frame.contentWindow.location;
+      // Logged out: end the call and go to the login page
+      if (/\/(index\.html)?$/.test(now.pathname)) return location.replace(now.href);
+      history.replaceState(null, "", now.href);
+      document.title = frame.contentDocument.title;
+    });
+    frame.src = url;
+    document.body.appendChild(frame);
+
+    // When you end the call, go back to a normal page
+    setInterval(() => {
+      if (!window.NexaVoice || !window.NexaVoice.active) {
+        location.replace(frame.contentWindow.location.href);
+      }
+    }, 1500);
+  }
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest("a[href]");
+    if (!link || frame || !window.NexaVoice || !window.NexaVoice.active) return;
+    if (location.protocol === "file:" || link.target || link.closest("#nexaAILogo")) return;
+    const url = new URL(link.href, location.href);
+    if (url.origin !== location.origin || !url.pathname.endsWith(".html")) return;
+    if (url.pathname === location.pathname && url.search === location.search) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    open(url.href);
+  }, true);
+})();
+
 /* Adds a "More" button to the NEXA phone menu */
 (function () {
   const nav = document.querySelector(".mobile-nav");
@@ -58,12 +121,13 @@
     if (!sheet.contains(e.target)) sheet.hidden = true;
   });
 
-  // Same as tapping the NEXA logo, which starts the AI voice
+  // Starts or ends the AI voice
   sheet.querySelector(".nexa-ai").addEventListener("click", (e) => {
     e.stopPropagation();
     sheet.hidden = true;
-    const logo = document.querySelector(".sidebar .logo");
-    if (logo) logo.click();
+    const voice = window.nexaVoiceHost.NexaVoice;
+    if (voice) voice.start();
+    else alert("Nexa AI is not set up on this page yet.");
   });
 
   sheet.querySelector(".nexa-out").addEventListener("click", async () => {
