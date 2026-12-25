@@ -31,7 +31,7 @@ let folder="models/";
 const path=n=>folder+encodeURIComponent(n);
 /* look for the folder that really holds your files */
 const findFolder=(async()=>{
-  for(const f of["models/","Models/","model/","Model/","MODELS/","animations/","Animations/","animation/",""]){
+  for(const f of["game/","Game/","games/","Games/","models/","Models/","model/","Model/","MODELS/","animations/","Animations/","animation/",""]){
     try{
       const r=await fetch(f+encodeURIComponent(FILES.run),{method:"HEAD"});
       if(r.ok){folder=f;return}
