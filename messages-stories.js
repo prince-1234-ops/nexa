@@ -17,16 +17,26 @@
             object-fit: cover; border-radius: 50% !important; }
         .nx-pic { grid-area: pic; display: grid; place-items: center; font-weight: 700;
             background: linear-gradient(145deg, #347eae, #142d45); }
-        .conversationButton { display: grid !important; text-align: left;
-            grid-template-columns: 48px minmax(0, 1fr) auto !important;
-            grid-template-areas: "pic name badge" "pic preview badge" !important;
-            align-items: center; column-gap: 12px; padding: 12px !important; }
+        #conversationsList button.conversationButton { position: relative !important;
+            display: grid !important; width: 100%; text-align: left;
+            grid-template-columns: minmax(0, 1fr) auto !important;
+            grid-template-areas: "name badge" "preview badge" !important;
+            align-items: center; column-gap: 10px; min-height: 76px;
+            padding: 12px 14px 12px 78px !important; }
+        /* the picture has its own space on the left, away from the text */
+        #conversationsList button.conversationButton > .nx-pic {
+            position: absolute !important; left: 14px !important; top: 50% !important;
+            margin: -24px 0 0 !important; transform: none !important; }
         /* one picture only: hide any other picture or extra item in a chat row */
         .conversationButton > :not(.nx-pic):not(.nx-name):not(.nx-preview):not(.nx-badge),
         #conversationsList > div > .conversationButton ~ *,
         #conversationsList > div > :has(~ .conversationButton),
         .conversationButton::before, .conversationButton::after,
         #chatAvatar > img ~ img { display: none !important; }
+        #conversationsList button.conversationButton > .nx-name,
+        #conversationsList button.conversationButton > .nx-preview {
+            position: static !important; margin: 0 !important; padding: 0 !important;
+            transform: none !important; text-align: left; }
         .conversationButton > .nx-name { grid-area: name; }
         .conversationButton > .nx-preview { grid-area: preview; }
         .conversationButton > .nx-badge { grid-area: badge; }
