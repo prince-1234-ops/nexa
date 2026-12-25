@@ -392,7 +392,12 @@
     }
 
     function render() {
-        const people = filteredPeople();
+        // People waiting for a follow back come first
+        const waiting = (p) =>
+            state.followsMe.has(p.id) && !state.iFollow.has(p.id) ? 1 : 0;
+        const people = [...filteredPeople()].sort(
+            (a, b) => waiting(b) - waiting(a)
+        );
 
         if (els.myProfileUsername && state.myProfile) {
             els.myProfileUsername.textContent =
