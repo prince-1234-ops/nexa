@@ -1,460 +1,143 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#06101b">
-    <title>NEXA — Games</title>
-    <link rel="icon" type="image/jpeg" href="images/nexa.jpeg">
-    <link rel="icon" type="image/jpeg" href="images/hub.jpg">
-
-    <link rel="stylesheet" href="home.css">
-    <link rel="stylesheet" href="games.css">
-    <link rel="stylesheet" href="Nexa nav.css">
-    <link rel="stylesheet" href="nexa-mobile.css">
-    <link rel="stylesheet" href="nexa-theme.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#06101b">
+<title>NEXA Games</title>
+<link rel="icon" type="image/jpeg" href="images/nexa.jpeg">
+<link rel="stylesheet" href="Nexa nav.css">
+<link rel="stylesheet" href="nexa-theme.css">
+<link rel="stylesheet" href="nexa-mobile.css">
+<style>
+*{box-sizing:border-box}
+html body{margin:0;padding:0;min-height:100vh;overflow-y:auto;background:#06101b;color:#edf7ff;font-family:system-ui,sans-serif}
+.games-main{margin-left:240px;padding:28px}
+.games-main h1{margin:0 0 4px;font-size:30px}
+.games-main>p{margin:0 0 22px;color:#91aabe}
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.game-box{display:block;overflow:hidden;border:1px solid #1d3c59;border-radius:18px;background:#0d1d2e;color:inherit;text-decoration:none;transition:transform .2s,border-color .2s}
+.game-box:hover,.game-box:focus-visible{transform:translateY(-4px);border-color:#55baff}
+.game-box .game-pic{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:linear-gradient(145deg,#1d4f7a,#0a1b2c)}
+.game-info{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px}
+.game-info strong{display:block;font-size:16px}
+.game-info small{color:#91aabe}
+.play{padding:8px 16px;border-radius:10px;background:#2589e8;font-weight:700;font-size:13px}
+.mobile-nav{display:none}
+@media (min-width:821px){body .sidebar{position:fixed;top:0;bottom:0;left:0;width:240px;overflow-y:auto}}
+@media (max-width:820px){
+  body .sidebar{display:none}
+  .games-main{margin-left:0;padding:18px 14px 100px}
+  body .mobile-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:8px;right:8px;bottom:8px}
+}
+/* side menu and bottom bar */
+html body .sidebar{display:flex;flex-direction:column;gap:18px;padding:22px 14px;background:#081624;border-right:1px solid #1d3c59;z-index:20}
+html body .sidebar a{text-decoration:none;color:#bfd0df}
+html body .sidebar .logo{font-size:26px;font-weight:800;letter-spacing:.14em;color:#8bd5ff}
+html body .brand-status{display:block;font-size:10px;color:#91aabe}
+html body .main-nav{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+html body .nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;font-size:14px}
+html body .nav-item .nav-label{display:inline}
+html body .nav-item:hover,html body .nav-item.active{background:#12324d;color:#fff}
+html body .nav-badge,html body .mobile-nav-badge{padding:1px 7px;border-radius:9px;background:#e5364f;color:#fff;font-size:11px}
+html body .nav-divider{height:1px;margin:8px 0;background:#1d3c59}
+html body .sidebar-bottom{margin-top:auto}
+html body .sidebar-promo{display:flex;gap:8px;margin-bottom:10px;font-size:12px}
+html body .sidebar-promo small{display:block;color:#91aabe}
+html body .logout-btn{display:flex;gap:8px;width:100%;padding:10px 12px;border:1px solid #1d3c59;border-radius:12px;background:none;color:#ff9dab;cursor:pointer}
+@media (min-width:821px){html body .mobile-nav{display:none}}
+@media (max-width:820px){
+  html body .sidebar{display:none}
+  html body .mobile-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:6px;border:1px solid #1d3c59;border-radius:18px;background:#081624;z-index:30}
+  html body .mobile-nav-item{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 0;color:#91aabe;text-decoration:none}
+  html body .mobile-nav-badge{position:absolute;top:0;right:18%}
+}
+</style>
 </head>
-
 <body>
 
-<div class="nexa-app">
+<aside class="sidebar" aria-label="Main navigation">
+  <div class="sidebar-brand">
+    <a href="home.html" class="logo" id="nexaAILogo" title="Talk to NEXA AI">NEXA</a>
+    <span class="brand-status">SOCIAL</span>
+  </div>
+  <nav class="main-nav">
+    <a href="home.html" class="nav-item"><span class="nav-icon">⌂</span><span class="nav-label">Home</span></a>
+    <a href="people.html" class="nav-item"><span class="nav-icon">◉</span><span class="nav-label">People</span></a>
+    <a href="messages.html" class="nav-item"><span class="nav-icon">✉</span><span class="nav-label">Messages</span><span class="nav-badge" data-unread-badge hidden>0</span></a>
+    <a href="reels.html" class="nav-item"><span class="nav-icon">📽️</span><span class="nav-label">Reels</span></a>
+    <a href="profile.html" class="nav-item"><span class="nav-icon">●</span><span class="nav-label">Profile</span></a>
+    <a href="games.html" class="nav-item active" aria-current="page"><span class="nav-icon">🎮</span><span class="nav-label">Games</span></a>
+    <a href="settings.html" class="nav-item"><span class="nav-icon">⚙</span><span class="nav-label">Settings</span></a>
+    <div class="nav-divider"></div>
+    <a href="about.html" class="nav-item"><span class="nav-icon">ⓘ</span><span class="nav-label">About</span></a>
+    <a href="contact.html" class="nav-item"><span class="nav-icon">☏</span><span class="nav-label">Contact</span></a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="sidebar-promo"><span class="promo-icon">✦</span><div><strong>Welcome to NEXA</strong><small>Connect. Share. Discover.</small></div></div>
+    <button id="logoutButton" class="logout-btn" type="button"><span class="logout-icon">↪</span><span>Logout</span></button>
+  </div>
+</aside>
 
-    <!-- ================= SHARED SIDEBAR ================= -->
+<main class="games-main">
+  <h1>Games</h1>
+  <p>Pick a game and play.</p>
 
-    <aside class="sidebar" aria-label="Main navigation">
+  <div class="games-grid">
 
-        <div class="sidebar-brand">
-            <a href="home.html" class="logo">NEXA</a>
-            <span class="brand-status">SOCIAL</span>
-        </div>
+    <!-- 1. Forest run -->
+    <a class="game-box" href="forest-run.html">
+      <img class="game-pic" src="images/run.jpeg" alt="A person running through a forest">
+      <div class="game-info"><div><strong>Forest Run</strong><small>Run and jump</small></div><span class="play">Play</span></div>
+    </a>
 
-        <nav class="main-nav">
+    <!-- 2. Fighting -->
+    <a class="game-box" href="fighter.html">
+      <img class="game-pic" src="images/fight.jpeg" alt="Two fighters facing each other">
+      <div class="game-info"><div><strong>Arena Fighter</strong><small>Battle your rival</small></div><span class="play">Play</span></div>
+    </a>
 
-            <a href="home.html" class="nav-item">
-                <span class="nav-icon">⌂</span><span class="nav-label">Home</span>
-            </a>
+    <!-- 3. Car racing -->
+    <a class="game-box" href="racing.html">
+      <img class="game-pic" src="images/race.jpeg" alt="A red race car on a night road">
+      <div class="game-info"><div><strong>Night Racer</strong><small>Drive fast</small></div><span class="play">Play</span></div>
+    </a>
 
-            <a href="people.html" class="nav-item">
-                <span class="nav-icon">◉</span><span class="nav-label">People</span>
-            </a>
+    <!-- 4. Space -->
+    <a class="game-box" href="prince.html">
+      <img class="game-pic" src="images/prince.jpeg" alt="Prince game">
+      <div class="game-info"><div><strong>Prince</strong><small>Start the adventure</small></div><span class="play">Play</span></div>
+    </a>
 
-            <a href="messages.html" class="nav-item">
-                <span class="nav-icon">✉</span><span class="nav-label">Messages</span>
-                <span class="nav-badge" data-unread-badge hidden>0</span>
-            </a>
+    <!-- 5. Football -->
+    <a class="game-box" href="football.html">
+      <img class="game-pic" src="images/football.jpeg" alt="A player kicking a football toward a goal">
+      <div class="game-info"><div><strong>Goal Kick</strong><small>Score a goal</small></div><span class="play">Play</span></div>
+    </a>
 
-            <a href="reels.html" class="nav-item">
-                <span class="nav-icon">📽️</span><span class="nav-label">Reels</span>
-            </a>
+    <!-- 6. Puzzle -->
+    <a class="game-box" href="puzzle.html">
+      <img class="game-pic" src="images/pazzel.jpeg" alt="Colourful puzzle blocks">
+      <div class="game-info"><div><strong>Block Puzzle</strong><small>Think and match</small></div><span class="play">Play</span></div>
+    </a>
 
-            <a href="profile.html" class="nav-item">
-                <span class="nav-icon">●</span><span class="nav-label">Profile</span>
-            </a>
-
-            <a href="games.html" class="nav-item active" aria-current="page">
-                <span class="nav-icon">🎮</span><span class="nav-label">Games</span>
-            </a>
-
-            <a href="settings.html" class="nav-item">
-                <span class="nav-icon">⚙</span><span class="nav-label">Settings</span>
-            </a>
-
-            <div class="nav-divider"></div>
-
-            <a href="about.html" class="nav-item">
-                <span class="nav-icon">ⓘ</span><span class="nav-label">About</span>
-            </a>
-
-            <a href="contact.html" class="nav-item">
-                <span class="nav-icon">☏</span><span class="nav-label">Contact</span>
-            </a>
-
-        </nav>
-
-        <div class="sidebar-bottom">
-
-            <div class="sidebar-promo">
-                <span class="promo-icon">✦</span>
-                <div>
-                    <strong>Welcome to NEXA</strong>
-                    <small>Connect. Share. Discover.</small>
-                </div>
-            </div>
-
-            <button id="logoutButton" class="logout-btn" type="button">
-                <span class="logout-icon">↪</span><span>Logout</span>
-            </button>
-
-        </div>
-
-    </aside>
-
-
-    <!-- ================= MAIN ================= -->
-
-    <main class="main-content">
-
-        <header class="topbar">
-
-            <a href="home.html" class="mobile-logo">NEXA</a>
-
-            <div class="topbar-search">
-                <span class="search-icon">⌕</span>
-                <label for="searchInput" class="sr-only">Search NEXA</label>
-                <input type="search" id="searchInput" placeholder="Search games, runner, fighting..." autocomplete="off">
-                <button class="search-shortcut" type="button" aria-label="Search">/</button>
-            </div>
-
-            <div class="topbar-actions">
-
-                <button class="top-create-button" id="openAddGameModal" type="button">
-                    <span>+</span><strong>Connect Game</strong>
-                </button>
-
-                <button class="topbar-btn notification-trigger" id="notificationButton" type="button"
-                    title="Notifications" aria-label="Notifications">
-                    <span>♡</span><i class="notification-dot" aria-hidden="true"></i>
-                </button>
-
-                <a href="messages.html" class="topbar-btn" title="Messages" aria-label="Messages">✉</a>
-
-                <a href="profile.html" class="mini-profile" aria-label="Open profile">
-                    <div class="mini-avatar" id="miniAvatar">N</div>
-                </a>
-
-            </div>
-
-        </header>
-
-        <div id="notificationArea" class="notification-area" aria-live="polite" aria-atomic="true"></div>
-
-        <div class="home-page games-page">
-
-            <!-- HERO HEADER -->
-            <section class="home-intro games-hero">
-                <div>
-                    <span class="home-eyebrow">NEXA GAME PORTALS</span>
-                    <h1>Step into a world &amp; <span>start playing.</span></h1>
-                    <p>Click any game wallpaper to enter its full-screen game page. Use the back arrow inside any game to return here anytime.</p>
-                </div>
-
-                <div class="home-intro-actions">
-                    <button type="button" class="intro-action secondary" data-filter="all">All Worlds</button>
-                    <button type="button" class="intro-action primary" id="heroConnectBtn">+ Connect New Game</button>
-                </div>
-            </section>
-
-            <!-- FILTER TOOLBAR -->
-            <div class="feed-toolbar games-toolbar">
-                <div>
-                    <span class="section-eyebrow">SELECT A PORTAL</span>
-                    <h2>Game Wallpapers</h2>
-                </div>
-
-                <div class="feed-filter" id="gameFilterBar">
-                    <button type="button" class="feed-filter-active" data-filter="all">All</button>
-                    <button type="button" data-filter="running">Running</button>
-                    <button type="button" data-filter="fighting">Fighting</button>
-                </div>
-            </div>
-
-            <!-- REAL WALLPAPER WINDOWS GRID -->
-            <section class="wallpaper-grid" id="wallpaperGrid" aria-label="Game wallpapers"></section>
-
-        </div>
-
-    </main>
-
-</div>
-
-
-<!-- ================= SHARED MOBILE BAR ================= -->
+  </div>
+</main>
 
 <nav class="mobile-nav" aria-label="Mobile navigation">
-
-    <a href="home.html" class="mobile-nav-item">
-        <span>⌂</span><small>Home</small>
-    </a>
-
-    <a href="people.html" class="mobile-nav-item">
-        <span>◉</span><small>People</small>
-    </a>
-
-    <a href="messages.html" class="mobile-nav-item">
-        <span>✉</span><small>Messages</small>
-        <span class="mobile-nav-badge" data-unread-badge hidden>0</span>
-    </a>
-
-    
-
-    <a href="profile.html" class="mobile-nav-item">
-        <span>●</span><small>Profile</small>
-    </a>
-
+  <a href="home.html" class="mobile-nav-item"><span>⌂</span><small>Home</small></a>
+  <a href="people.html" class="mobile-nav-item"><span>◉</span><small>People</small></a>
+  <a href="messages.html" class="mobile-nav-item"><span>✉</span><small>Messages</small><span class="mobile-nav-badge" data-unread-badge hidden>0</span></a>
+  <a href="profile.html" class="mobile-nav-item"><span>●</span><small>Profile</small></a>
 </nav>
-
-
-<!-- ================= CONNECT NEW GAME MODAL ================= -->
-
-<div id="connectGameModal" class="comments-modal" hidden aria-hidden="true">
-    <div class="comments-modal-box connect-box" role="dialog" aria-modal="true" aria-labelledby="connectModalTitle">
-
-        <div class="comments-modal-header">
-            <div>
-                <span class="section-eyebrow">PORTAL CONNECTOR</span>
-                <h2 id="connectModalTitle">Connect a Game Page</h2>
-            </div>
-            <button id="closeConnectModal" type="button" aria-label="Close">×</button>
-        </div>
-
-        <form id="connectGameForm" class="connect-game-form">
-            <label class="connect-label">
-                <span>Game Title</span>
-                <input type="text" id="gameTitleInput" placeholder="e.g. Dark Forest Escape" required>
-            </label>
-
-            <label class="connect-label">
-                <span>Category</span>
-                <select id="gameCategoryInput">
-                    <option value="running">Running</option>
-                    <option value="fighting">Fighting</option>
-                </select>
-            </label>
-
-            <label class="connect-label">
-                <span>Target Game HTML Page</span>
-                <input type="text" id="gamePageInput" placeholder="e.g. runner-game.html" required>
-            </label>
-
-            <label class="connect-label">
-                <span>Wallpaper Image Path</span>
-                <input type="text" id="gameWallpaperInput" placeholder="e.g. images/pic.jpg" required>
-            </label>
-
-            <p class="connect-note">
-                Clicking the wallpaper will open that HTML page directly and pass <code>?back=games.html</code> so its back arrow returns here.
-            </p>
-
-            <div class="connect-actions">
-                <button type="button" class="intro-action secondary" id="cancelConnectBtn">Cancel</button>
-                <button type="submit" class="intro-action primary">Add Wallpaper Portal</button>
-            </div>
-        </form>
-
-    </div>
-</div>
-
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 <script src="nexa-theme.js"></script>
-<script src="nexa-ai-voice.js"></script>
-<script src="nexa-theme-apply.js"></script>
-    <script src="nexa-more.js"></script>
 <script src="Nexa-nav.js"></script>
-
-<script>
-/**
- * =========================================================================
- * NEXA GAME PORTALS
- * Each item renders as a full-bleed wallpaper window (`<a href="...">`).
- * Clicking it navigates straight into the game's HTML page.
- * Note: If `pic.jpg`–`pic4.jpg` are in the same folder as `games.html`
- * instead of `images/`, change `"images/pic.jpg"` to `"pic.jpg"`.
- * =========================================================================
- */
-const DEFAULT_PORTALS = [
-    {
-        id: "shadow-forest-run",
-        title: "Shadow Forest Run",
-        category: "running",
-        tag: "RUNNING • ENDLESS",
-        description: "Sprint through the dark forest, jump obstacles, and launch the runner game.",
-        page: "runner-game.html",
-        wallpaper: "images/pic.jpg"
-    },
-    {
-        id: "cyber-arena-clash",
-        title: "Cyber Arena Clash",
-        category: "fighting",
-        tag: "FIGHTING • ARENA",
-        description: "Step into the arena wallpaper and enter the fighting game.",
-        page: "fighting-game.html",
-        wallpaper: "images/pic1.jpg"
-    },
-    {
-        id: "arena-combat-iii",
-        title: "Arena Combat III",
-        category: "fighting",
-        tag: "FIGHTING • DUEL",
-        description: "Click the wallpaper to launch your connected game page.",
-        page: "game-3.html",
-        wallpaper: "images/pic2.jpg"
-    },
-    {
-        id: "night-runner-iv",
-        title: "Night Runner IV",
-        category: "running",
-        tag: "RUNNING • SPRINT",
-        description: "Click the wallpaper to launch your connected game page.",
-        page: "game-4.html",
-        wallpaper: "images/pic3.jpg"
-    },
-    {
-        id: "showdown-v",
-        title: "Showdown V",
-        category: "fighting",
-        tag: "FIGHTING • SHOWDOWN",
-        description: "Click the wallpaper to launch your connected game page.",
-        page: "game-5.html",
-        wallpaper: "images/pic4.jpg"
-    }
-];
-
-const CUSTOM_PORTALS_KEY = "nexa_custom_game_portals_v1";
-
-function getAllPortals() {
-    let custom = [];
-    try {
-        custom = JSON.parse(localStorage.getItem(CUSTOM_PORTALS_KEY) || "[]");
-    } catch (_) {
-        custom = [];
-    }
-    return [...DEFAULT_PORTALS, ...custom];
-}
-
-function saveCustomPortal(portal) {
-    let custom = [];
-    try {
-        custom = JSON.parse(localStorage.getItem(CUSTOM_PORTALS_KEY) || "[]");
-    } catch (_) {
-        custom = [];
-    }
-    custom.push(portal);
-    localStorage.setItem(CUSTOM_PORTALS_KEY, JSON.stringify(custom));
-}
-
-function buildGameHref(pageUrl) {
-    const separator = pageUrl.includes("?") ? "&" : "?";
-    return `${pageUrl}${separator}back=games.html`;
-}
-
-let currentFilter = "all";
-let currentSearch = "";
-
-function renderWallpaperGrid() {
-    const grid = document.getElementById("wallpaperGrid");
-    const portals = getAllPortals().filter(item => {
-        const matchFilter = currentFilter === "all" || item.category === currentFilter;
-        const q = currentSearch.trim().toLowerCase();
-        const matchSearch = !q ||
-            item.title.toLowerCase().includes(q) ||
-            item.category.toLowerCase().includes(q) ||
-            item.description.toLowerCase().includes(q);
-        return matchFilter && matchSearch;
-    });
-
-    if (!portals.length) {
-        grid.innerHTML = `
-            <div class="empty-feed" style="grid-column: 1 / -1;">
-                <div class="empty-feed-icon">🎮</div>
-                <h2>No game worlds match your filter</h2>
-                <p>Switch filters or connect a new game wallpaper.</p>
-            </div>
-        `;
-        return;
-    }
-
-    grid.innerHTML = portals.map(game => `
-        <a href="${buildGameHref(game.page)}" class="wallpaper-portal" aria-label="Enter ${game.title}">
-            <img
-                src="${game.wallpaper}"
-                alt="${game.title} wallpaper"
-                class="wallpaper-img"
-                loading="lazy"
-            >
-            <div class="wallpaper-glass-veil"></div>
-
-            <div class="wallpaper-top-row">
-                <span class="portal-pill">${game.tag}</span>
-                <span class="portal-file-pill">${game.page} ↗</span>
-            </div>
-
-            <div class="wallpaper-center-play">
-                <span class="portal-play-circle">▶</span>
-                <span class="portal-play-text">ENTER WORLD</span>
-            </div>
-
-            <div class="wallpaper-bottom-info">
-                <h3>${game.title}</h3>
-                <p>${game.description}</p>
-            </div>
-        </a>
-    `).join("");
-}
-
-function openConnectModal() {
-    const modal = document.getElementById("connectGameModal");
-    modal.hidden = false;
-    modal.setAttribute("aria-hidden", "false");
-}
-
-function closeConnectModal() {
-    const modal = document.getElementById("connectGameModal");
-    modal.hidden = true;
-    modal.setAttribute("aria-hidden", "true");
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-    renderWallpaperGrid();
-
-    document.querySelectorAll("[data-filter]").forEach(btn => {
-        btn.addEventListener("click", () => {
-            currentFilter = btn.getAttribute("data-filter");
-            document.querySelectorAll("#gameFilterBar button").forEach(b => {
-                b.classList.toggle("feed-filter-active", b.getAttribute("data-filter") === currentFilter);
-            });
-            renderWallpaperGrid();
-        });
-    });
-
-    document.getElementById("searchInput").addEventListener("input", e => {
-        currentSearch = e.target.value;
-        renderWallpaperGrid();
-    });
-
-    document.getElementById("openAddGameModal").addEventListener("click", openConnectModal);
-    document.getElementById("heroConnectBtn").addEventListener("click", openConnectModal);
-    document.getElementById("closeConnectModal").addEventListener("click", closeConnectModal);
-    document.getElementById("cancelConnectBtn").addEventListener("click", closeConnectModal);
-
-    document.getElementById("connectGameForm").addEventListener("submit", e => {
-        e.preventDefault();
-        const title = document.getElementById("gameTitleInput").value.trim();
-        const category = document.getElementById("gameCategoryInput").value;
-        const page = document.getElementById("gamePageInput").value.trim();
-        const wallpaper = document.getElementById("gameWallpaperInput").value.trim();
-
-        if (!title || !page || !wallpaper) return;
-
-        saveCustomPortal({
-            id: "portal-" + Date.now(),
-            title,
-            category,
-            tag: `${category.toUpperCase()} • CONNECTED`,
-            description: `Click wallpaper to launch ${page} in full screen.`,
-            page,
-            wallpaper
-        });
-
-        e.target.reset();
-        closeConnectModal();
-        renderWallpaperGrid();
-    });
-});
-</script>
-
+<script src="nexa-ai-voice.js"></script>
+<script src="nexa-ai-badge.js"></script>
+<script src="nexa-theme-apply.js"></script>
+<script src="nexa-more.js"></script>
 </body>
-
 </html>
