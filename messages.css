@@ -2828,3 +2828,42 @@ body.has-nexa-wallpaper .messages-container {
         transition-duration: 0.01ms !important;
     }
 }
+/* =========================================================
+   FULL-SCREEN CHAT (Instagram style, no outer rounded box)
+========================================================= */
+
+/* let the page use the full height */
+body .nexa-messages-app {
+    grid-template-rows: minmax(0, 1fr) !important;
+}
+
+/* no space around the chat area */
+body .messages-page {
+    padding: 0 !important;
+}
+
+body .messages-shell {
+    gap: 0 !important;
+}
+
+/* remove the big boxes: corners, borders, shadows */
+body .conversations-panel,
+body .chat-section,
+body .empty-chat-state {
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* one thin line between the friends list and the chat */
+@media (min-width: 821px) {
+    body .conversations-panel {
+        border-right: 1px solid var(--line) !important;
+    }
+}
+
+/* hide the small corner decorations */
+body .screen-corner {
+    display: none !important;
+}
