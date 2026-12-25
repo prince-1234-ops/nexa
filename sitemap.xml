@@ -1,20 +1,14 @@
 
-<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-
-    <!-- NEXA Homepage -->
     <url>
         <loc>https://prince-1234-ops.github.io/nexa/</loc>
     </url>
 
-    <!-- NEXA About / Information Center -->
     <url>
         <loc>https://prince-1234-ops.github.io/nexa/about.html</loc>
     </url>
 
-    <!-- NEXA Games -->
     <url>
         <loc>https://prince-1234-ops.github.io/nexa/games.html</loc>
     </url>
-
 </urlset>
