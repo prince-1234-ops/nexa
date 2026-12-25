@@ -27,7 +27,18 @@ canvas{display:block}
 <script>
 const FILES={run:"Fast Run (1).fbx",jump:"Unarmed Jump Running.fbx",slide:"Running Slide.fbx",fall:"Falling To Roll.fbx"};
 const FOREST="forest-terrain-free-low-poly-game-ready.zip";
-const path=n=>"models/"+encodeURIComponent(n);
+let folder="models/";
+const path=n=>folder+encodeURIComponent(n);
+/* look for the folder that really holds your files */
+const findFolder=(async()=>{
+  for(const f of["models/","Models/","model/","Model/","MODELS/","animations/","Animations/","animation/",""]){
+    try{
+      const r=await fetch(f+encodeURIComponent(FILES.run),{method:"HEAD"});
+      if(r.ok){folder=f;return}
+    }catch(e){}
+  }
+  throw new Error("Cannot find "+FILES.run+" near "+location.href+". Check the name of the folder on GitHub.");
+})();
 const $=id=>document.getElementById(id);
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -61,6 +72,7 @@ for(let i=0;i<40;i++){
 
 /* your forest pack, read straight from the zip */
 async function loadForest(){
+  await findFolder;
   const files={};
   async function unzip(data){
     const zip=await JSZip.loadAsync(data);
@@ -108,11 +120,12 @@ function play(name,seconds){
   a.fadeIn(.12).play();current=a;
 }
 async function loadRunner(){
+  await findFolder;
   const loader=new THREE.FBXLoader(),loaded={};
   for(const key in FILES){
     $("msg").textContent="Loading "+FILES[key]+"…";
     try{loaded[key]=await loader.loadAsync(path(FILES[key]))}
-    catch(e){throw new Error("Could not load models/"+FILES[key])}
+    catch(e){throw new Error("Could not load "+folder+FILES[key]+": "+e.message)}
   }
   const model=Object.values(loaded).find(o=>{let s=false;o.traverse(c=>{if(c.isSkinnedMesh)s=true});return s});
   if(!model)throw new Error("No character found. Download Fast Run again With Skin.");
