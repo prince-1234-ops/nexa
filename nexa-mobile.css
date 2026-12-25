@@ -1,0 +1,137 @@
+/* =========================================================
+   NEXA MOBILE: makes every NEXA page fit phones and tablets.
+   Link this as the LAST stylesheet on every page.
+========================================================= */
+
+/* ---------- all screen sizes ---------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
+img, video, canvas, iframe, svg { max-width: 100%; }
+
+
+/* ---------- tablets and phones ---------- */
+
+@media (max-width: 1024px) {
+
+    html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    main, section, article, header, footer, form, div {
+        min-width: 0;
+    }
+
+    p, h1, h2, h3, h4, a, span, small, strong {
+        overflow-wrap: break-word;
+    }
+
+    img, video { height: auto; }
+
+    table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    /* stops iPhone from zooming in when typing */
+    input, select, textarea { font-size: 16px !important; }
+}
+
+
+/* ---------- phones and small tablets ---------- */
+
+@media (max-width: 820px) {
+
+    :root { --nexa-bar: calc(74px + env(safe-area-inset-bottom, 0px)); }
+
+    /* pages that have a bottom bar don't need the side menu */
+    body:has(.mobile-nav) .sidebar { display: none !important; }
+
+    body:has(.mobile-nav) main {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
+    }
+
+    body:has(.mobile-nav) { padding-left: 0 !important; }
+
+    /* bottom menu stays at the bottom, above the iPhone home line */
+    body .mobile-nav {
+        display: grid !important;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        position: fixed !important;
+        left: 8px;
+        right: 8px;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        margin: 0 !important;
+        z-index: 500;
+    }
+
+    /* room so the menu never covers the end of a page */
+    body:has(.mobile-nav):not(:has(.nexa-messages-app)) {
+        padding-bottom: var(--nexa-bar) !important;
+    }
+
+
+    /* ----- messages page ----- */
+
+    body .nexa-messages-app {
+        width: 100% !important;
+        margin: 0 !important;
+        height: calc(100vh - var(--nexa-bar)) !important;
+        height: calc(100dvh - var(--nexa-bar)) !important;
+        padding-top: env(safe-area-inset-top, 0px);
+        grid-template-rows: minmax(0, 1fr) !important;
+    }
+
+    body .messages-page { padding: 0 !important; }
+
+    body .messages-shell {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* an open chat takes the whole screen */
+    body:has(.messages-shell.chat-open) .mobile-nav { display: none !important; }
+
+    body .nexa-messages-app:has(.messages-shell.chat-open) {
+        height: 100vh !important;
+        height: 100dvh !important;
+    }
+
+    body:has(.messages-shell.chat-open) .message-composer-area {
+        padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+}
+
+
+/* ---------- small phones ---------- */
+
+@media (max-width: 480px) {
+
+    h1 { font-size: clamp(22px, 7vw, 30px) !important; }
+
+    .chat-control,
+    .chat-close-button {
+        width: 32px !important;
+        height: 32px !important;
+    }
+
+    .call-controls { gap: 4px !important; }
+
+    .composer-inner-button {
+        width: 34px !important;
+        height: 38px !important;
+    }
+
+    .normal-composer { gap: 0 !important; }
+
+    .emoji-picker { width: calc(100vw - 24px) !important; }
+}
