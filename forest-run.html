@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NEXA Forest Run</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#9fd3f0;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#87a9c4;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
 canvas{display:block}
 #top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;font-weight:700;color:#fff;text-shadow:0 1px 4px #000}
 #top a{color:#fff;text-decoration:none}
@@ -22,11 +22,8 @@ canvas{display:block}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/fflate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/FBXLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const FILES={run:"Fast Run (1).fbx",jump:"Unarmed Jump Running.fbx",slide:"Running Slide.fbx",fall:"Falling To Roll.fbx"};
-const FOREST="forest-terrain-free-low-poly-game-ready.zip";
 let folder="models/";
 const path=n=>folder+encodeURIComponent(n);
 /* look for the folder that really holds your files */
@@ -41,74 +38,154 @@ const findFolder=(async()=>{
 })();
 const $=id=>document.getElementById(id);
 
+
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9fd3f0);
-scene.fog=new THREE.Fog(0x9fd3f0,30,90);
-const camera=new THREE.PerspectiveCamera(65,1,.1,200);
-camera.position.set(0,3.4,5.5);camera.lookAt(0,1,-5);
+scene.fog=new THREE.Fog(0xb7c9cc,25,105);
+const camera=new THREE.PerspectiveCamera(68,1,.1,500);
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener("resize",resize);resize();
-scene.add(new THREE.HemisphereLight(0xffffff,0x446633,1));
-const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(5,10,4);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xcfe3ff,0x3b3a22,.75));
+const sun=new THREE.DirectionalLight(0xffe2b0,1);sun.position.set(8,14,6);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:20,bottom:-12});sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 
-const mat=c=>new THREE.MeshLambertMaterial({color:c});
-function mesh(geo,color,x,y,z,parent=scene){const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);parent.add(m);return m}
-mesh(new THREE.PlaneGeometry(200,200),0x3f7d3a,0,-.02,-60).rotation.x=-Math.PI/2;
-mesh(new THREE.PlaneGeometry(7,200),0x8a6a45,0,0,-60).rotation.x=-Math.PI/2;
+const R=(a,b)=>a+Math.random()*(b-a);
+function paint(size,draw,rx=1,ry=1){
+  const c=document.createElement("canvas");c.width=c.height=size;draw(c.getContext("2d"),size);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;
+}
+const speckle=(base,colors,count,w,h)=>(g,n)=>{
+  g.fillStyle=base;g.fillRect(0,0,n,n);
+  for(let i=0;i<count;i++){g.fillStyle=colors[Math.random()*colors.length|0];g.fillRect(R(0,n),R(0,n),R(1,w),R(1,h))}
+};
+const lam=o=>new THREE.MeshLambertMaterial(o);
+const grass=lam({map:paint(256,speckle("#3c5a24",["#4f7330","#2d451a","#6b8a3a","#5a4a28"],5000,3,7),18,6)});
+const dirt=lam({map:paint(256,speckle("#7a5c3c",["#8f7050","#5e452c","#a08763","#4a3826"],3500,6,4),2,5),polygonOffset:true,polygonOffsetFactor:-2});
+const rockTex=paint(256,speckle("#5d5a52",["#77736a","#46433d","#8a847a","#3c4a2c"],1800,18,6),3,2);
+const rock=lam({map:rockTex});
+const bark=lam({map:paint(128,speckle("#4a3524",["#2e2016","#6a4d33","#3d2b1c"],900,3,24),2,2)});
+const wood=lam({map:paint(128,speckle("#8a6238",["#6e4b29","#a17746","#59391f"],600,30,3))});
+const leaves=new THREE.MeshLambertMaterial({alphaTest:.5,side:THREE.DoubleSide,map:paint(256,(g,n)=>{
+  for(let i=0;i<1400;i++){
+    const y=R(8,n-8),half=y/n*n*.48,x=n/2+R(-half,half);
+    g.fillStyle=`hsl(${R(85,125)},${R(35,55)}%,${R(13,33)}%)`;
+    g.beginPath();g.ellipse(x,y,R(3,11),R(2,5),R(0,3),0,7);g.fill();
+  }
+})});
 
-/* moving scenery */
-const scenery=[];
-for(let i=0;i<40;i++){
-  const t=new THREE.Group(),side=i%2?1:-1;
-  mesh(new THREE.CylinderGeometry(.25,.35,1.5),0x5a3b28,0,.75,0,t);
-  mesh(new THREE.ConeGeometry(1.5,3.5,7),0x1f5c3a,0,3,0,t);
-  t.position.set(side*(5+Math.random()*5),0,-i*2.4);
-  t.userData.loop=96;scene.add(t);scenery.push(t);
+/* sky with clouds and sun */
+const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,map:paint(1024,(g,n)=>{
+  const gr=g.createLinearGradient(0,0,0,n);
+  gr.addColorStop(0,"#2f66a8");gr.addColorStop(.35,"#80b0d8");gr.addColorStop(.5,"#e9d9bd");gr.addColorStop(1,"#b7c9cc");
+  g.fillStyle=gr;g.fillRect(0,0,n,n);
+  const puff=(x,y,r,color)=>{const p=g.createRadialGradient(x,y,0,x,y,r);p.addColorStop(0,color);p.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=p;g.fillRect(x-r,y-r,r*2,r*2)};
+  for(let c=0;c<45;c++){const x=R(0,n),y=R(n*.18,n*.45);for(let i=0;i<18;i++)puff(x+R(-55,55),y+R(-8,8),R(8,28),"rgba(255,255,255,.3)")}
+  puff(n*.72,n*.34,70,"rgba(255,244,200,1)");
+})}));
+scene.add(sky);
+for(let i=0;i<14;i++){
+  const h=R(18,45),m=new THREE.Mesh(new THREE.ConeGeometry(h*1.3,h,9,3),lam({color:0x6f8a93,fog:false}));
+  m.position.set((i%2?1:-1)*R(45,110),h/2-12,-R(80,160));scene.add(m);
+}
+const water=new THREE.Mesh(new THREE.PlaneGeometry(300,300),lam({map:paint(256,speckle("#1f5a63",["#2d7580","#17464f","#79b3b8"],700,30,3),20,20)}));
+water.rotation.x=-Math.PI/2;water.position.y=-11;scene.add(water);
+
+/* trees: rough trunk plus leafy layers */
+function join(parts){
+  const pos=[],uv=[],nor=[];
+  for(const p of parts){const q=p.toNonIndexed();pos.push(...q.attributes.position.array);uv.push(...q.attributes.uv.array);nor.push(...q.attributes.normal.array)}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  g.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
+  return g;
+}
+const cards=[];
+for(let layer=0;layer<3;layer++)for(let k=0;k<3;k++){
+  const p=new THREE.PlaneGeometry(4.2-layer,3);p.rotateY(k*Math.PI/3+layer*.4);p.translate(0,3+layer*1.4,0);cards.push(p);
+}
+const crown=join(cards),trunk=new THREE.CylinderGeometry(.12,.34,5,8);trunk.translate(0,2.5,0);
+function lump(r){
+  const g=new THREE.IcosahedronGeometry(r,2),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+.22*Math.sin(x*7+y*3)*Math.cos(z*6-y*5);
+    p.setXYZ(i,x*k,y*k,z*k);
+  }
+  g.computeVertexNormals();return g;
+}
+const boulder=lump(.9),pebble=lump(.25);
+function add(parent,geo,mat,x,y,z,shadow){
+  const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=!!shadow;m.receiveShadow=true;parent.add(m);return m;
 }
 
-/* your forest pack, read straight from the zip */
-async function loadForest(){
-  await findFolder;
-  const files={};
-  async function unzip(data){
-    const zip=await JSZip.loadAsync(data);
-    for(const f of Object.values(zip.files)){
-      if(f.dir)continue;
-      const blob=await f.async("blob");
-      if(/\.zip$/i.test(f.name))await unzip(blob);
-      else files[f.name.split("/").pop().toLowerCase()]=blob;
+/* the track is built from pieces: road, ravine, broken bridge */
+const pieces=[];
+let end=14,safe=4,distance=0;
+function makePiece(){
+  const g=new THREE.Group(),holes=[],blocks=[];
+  let type="road",len=16;
+  if(safe>0)safe--;
+  else if(pieces.length&&pieces[pieces.length-1].type==="road"){
+    const r=Math.random();type=r<.3?"gap":r<.65?"bridge":"road";
+  }
+  if(type==="gap"){len=R(3.2,4.6);holes.push({lane:null,a:.1,b:len-.1})}
+  if(type==="road"){
+    add(g,new THREE.BoxGeometry(60,12,len),[rock,rock,grass,rock,rock,rock],0,-6,-len/2);
+    add(g,new THREE.PlaneGeometry(6.4,len),dirt,0,.01,-len/2).rotation.x=-Math.PI/2;
+    for(let i=0;i<16;i++){
+      const t=new THREE.Group(),s=R(.8,1.7);
+      t.add(new THREE.Mesh(trunk,bark),new THREE.Mesh(crown,leaves));
+      t.position.set((i%2?1:-1)*R(4.6,24),0,-R(0,len));t.scale.setScalar(s);t.rotation.y=R(0,6);g.add(t);
+    }
+    for(let i=0;i<14;i++)add(g,pebble,rock,(i%2?1:-1)*R(3.2,5),.05,-R(0,len)).scale.setScalar(R(.4,1.4));
+    if(!safe){
+      const spots=distance>250?[4,12]:[8];
+      for(const u of spots){
+        const kind=["log","branch","rock"][Math.random()*3|0],lane=(Math.random()*3|0)-1;
+        if(kind==="rock"){
+          add(g,boulder,rock,lane*2,.6,-u,true);blocks.push({kind,lane,u});
+          if(distance>500){const other=lane===1?-1:lane+1;add(g,boulder,rock,other*2,.6,-u,true);blocks.push({kind,lane:other,u})}
+        }else{
+          const y=kind==="log"?.4:1.75;
+          add(g,new THREE.CylinderGeometry(.4,.45,7,10),bark,0,y,-u,true).rotation.z=Math.PI/2;
+          blocks.push({kind,lane:null,u});
+        }
+      }
     }
   }
-  const res=await fetch(path(FOREST));
-  if(!res.ok)throw new Error("forest zip not found");
-  await unzip(await res.blob());
-  const name=Object.keys(files).find(n=>/\.(glb|gltf|fbx)$/.test(n));
-  if(!name)throw new Error("no glb, gltf or fbx inside the zip. Found: "+Object.keys(files).join(", "));
-  const manager=new THREE.LoadingManager();
-  manager.setURLModifier(u=>{
-    const b=files[decodeURIComponent(u).split(/[\/\\]/).pop().toLowerCase()];
-    return b?URL.createObjectURL(b):u;
-  });
-  const loader=name.endsWith("fbx")?new THREE.FBXLoader(manager):new THREE.GLTFLoader(manager);
-  const loaded=await loader.loadAsync(name);
-  const model=loaded.scene||loaded;
-  let box=new THREE.Box3().setFromObject(model);
-  const size=box.getSize(new THREE.Vector3());
-  model.scale.multiplyScalar(30/Math.max(size.x,size.z));
-  box=new THREE.Box3().setFromObject(model);
-  const c=box.getCenter(new THREE.Vector3()),w=box.max.x-box.min.x,d=box.max.z-box.min.z;
-  model.position.x-=c.x;model.position.z-=c.z;model.position.y-=box.min.y+.3;
-  for(const side of[-1,1])for(let i=0;i<4;i++){
-    const g=new THREE.Group();g.add(model.clone());
-    g.position.set(side*(w/2+4.5),0,-i*d);
-    g.userData.loop=d*4;g.userData.limit=d;scene.add(g);scenery.push(g);
+  if(type==="bridge"){
+    len=22;
+    const broken={};
+    for(let start=4;start<len-4;start+=8){
+      const open=Math.random()<.35?null:(Math.random()*3|0)-1;
+      const all=open===null,skip=(Math.random()*3|0)-1;
+      for(const l of[-1,0,1])if(all||l!==skip){
+        for(let k=0;k<3;k++)broken[l+":"+(start+k)]=true;
+        holes.push({lane:l,a:start,b:start+3});
+      }
+    }
+    for(let u=0;u<len;u++)for(const l of[-1,0,1])if(!broken[l+":"+u]){
+      const p=add(g,new THREE.BoxGeometry(1.94,.18,.9),wood,l*2,-.09,-u-.5);p.rotation.z=R(-.03,.03);
+    }
+    for(const x of[-3.1,3.1]){
+      for(let u=0;u<=len;u+=3.6)add(g,new THREE.CylinderGeometry(.11,.13,1.6,6),bark,x,.5,-u,true);
+      add(g,new THREE.CylinderGeometry(.05,.05,len,5),wood,x,1.1,-len/2).rotation.x=Math.PI/2;
+    }
   }
+  g.position.z=end;scene.add(g);
+  pieces.push({g,len,type,holes,blocks});
+  end-=len;
 }
-
+function reset(){
+  for(const p of pieces)scene.remove(p.g);
+  pieces.length=0;end=14;safe=4;distance=0;
+  while(end>-110)makePiece();
+}
+reset();
 /* runner */
 const runner=new THREE.Group();scene.add(runner);
 let mixer,actions={},current;
@@ -132,7 +209,7 @@ async function loadRunner(){
   const size=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
   model.scale.multiplyScalar(1.8/size.y);
   model.rotation.y=Math.PI;
-  model.traverse(c=>{if(c.isMesh)c.frustumCulled=false});
+  model.traverse(c=>{if(c.isMesh){c.frustumCulled=false;c.castShadow=true}});
   runner.add(model);
   mixer=new THREE.AnimationMixer(model);
   for(const key in loaded){
@@ -147,21 +224,13 @@ async function loadRunner(){
 }
 
 /* game */
-const LENGTH={jump:.9,slide:1.1};
-let playing=false,lane=0,state="run",timer=0,speed=12,distance=0,spawn=0;
-const obstacles=[];
-function addObstacle(){
-  const type=["log","bar","rock"][Math.random()*3|0],l=(Math.random()*3|0)-1,g=new THREE.Group();
-  if(type==="log")mesh(new THREE.CylinderGeometry(.35,.35,1.8),0x6b3f22,0,.35,0,g).rotation.z=Math.PI/2;
-  if(type==="bar"){mesh(new THREE.BoxGeometry(1.9,.5,.4),0xb5452f,0,1.6,0,g);for(const x of[-.9,.9])mesh(new THREE.BoxGeometry(.12,1.6,.12),0x5a3b28,x,.8,0,g)}
-  if(type==="rock")mesh(new THREE.DodecahedronGeometry(.9),0x77807d,0,.8,0,g);
-  g.position.set(l*2,0,-60);g.userData={type,lane:l};scene.add(g);obstacles.push(g);
-}
+const LENGTH={jump:.95,slide:1.1};
+let playing=false,falling=0,lane=0,state="run",timer=0,speed=12,shake=0;
 function move(dir){
-  if(!playing)return;
+  if(!playing||falling)return;
   if(dir==="left")lane=Math.max(-1,lane-1);
   else if(dir==="right")lane=Math.min(1,lane+1);
-  else if(state==="run"){state=dir;timer=0;play(dir,LENGTH[dir])}
+  else if(state!==dir){state=dir;timer=0;play(dir,LENGTH[dir])}
 }
 addEventListener("keydown",e=>{
   const d={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"jump"," ":"jump",ArrowDown:"slide"}[e.key];
@@ -176,51 +245,65 @@ addEventListener("pointerup",e=>{
   move(Math.abs(x)>Math.abs(y)?(x<0?"left":"right"):(y<0?"jump":"slide"));
 });
 $("go").onclick=e=>{
-  obstacles.splice(0).forEach(o=>scene.remove(o));
-  lane=0;state="run";speed=12;distance=0;spawn=1;playing=true;
+  reset();lane=0;state="run";speed=12;falling=0;shake=0;playing=true;
   runner.position.set(0,0,0);mixer.stopAllAction();current=null;play("run");
   $("panel").hidden=true;e.target.blur();
 };
-function crash(){
-  playing=false;runner.position.y=0;play("fall",1.6);
-  $("msg").textContent="You ran "+Math.floor(distance)+" m";
+function over(why){
+  playing=false;
+  $("msg").textContent=why+" You ran "+Math.floor(distance)+" m";
   $("go").textContent="Run again";$("panel").hidden=false;
 }
 
 const clock=new THREE.Clock();
+let time=0;
 function tick(){
   requestAnimationFrame(tick);
-  const dt=Math.min(clock.getDelta(),.05);
+  const dt=Math.min(clock.getDelta(),.05);time+=dt;
   if(mixer)mixer.update(dt);
-  if(playing){
+  water.material.map.offset.y+=dt*.03;
+  if(playing&&falling){
+    falling+=dt*22;runner.position.y-=falling*dt;
+    if(runner.position.y<-9)over("You fell!");
+  }else if(playing){
     const step=speed*dt;
-    speed=Math.min(24,speed+dt*.2);distance+=step;$("score").textContent=Math.floor(distance)+" m";
-    for(const s of scenery){s.position.z+=step;if(s.position.z>(s.userData.limit||8))s.position.z-=s.userData.loop}
-    if((spawn-=dt)<0){addObstacle();spawn=Math.max(.9,1.7-distance/1500)}
+    speed=Math.min(23,speed+dt*.25);distance+=step;end+=step;
+    $("score").textContent=Math.floor(distance)+" m";
     runner.position.x+=(lane*2-runner.position.x)*Math.min(1,dt*12);
     let p=0;
     if(state!=="run"){
       timer+=dt;p=timer/LENGTH[state];
       if(p>=1){state="run";p=0;play("run")}
     }
-    runner.position.y=state==="jump"?Math.sin(p*Math.PI)*.8:0;
-    for(let i=obstacles.length-1;i>=0;i--){
-      const o=obstacles[i],u=o.userData;o.position.z+=step;
-      const hit=Math.abs(o.position.z)<.6&&Math.abs(o.position.x-runner.position.x)<1;
-      const safe=(u.type==="log"&&state==="jump"&&p>.1&&p<.9)||(u.type==="bar"&&state==="slide");
-      if(hit&&!safe){crash();break}
-      if(o.position.z>6){scene.remove(o);obstacles.splice(i,1)}
+    const air=state==="jump"&&p>.05&&p<.93;
+    runner.position.y=state==="jump"?Math.sin(p*Math.PI)*1.3:0;
+    const here=Math.round(runner.position.x/2);
+    for(const piece of pieces){
+      piece.g.position.z+=step;
+      const u=piece.g.position.z;
+      if(u<-1||u>piece.len+1)continue;
+      if(!air&&piece.holes.some(h=>(h.lane===null||h.lane===here)&&u>h.a&&u<h.b)){falling=1;play("fall",1.4)}
+      for(const b of piece.blocks){
+        if(Math.abs(u-b.u)>.55||(b.lane!==null&&b.lane!==here))continue;
+        if((b.kind==="log"&&air)||(b.kind==="branch"&&state==="slide"))continue;
+        runner.position.y=0;shake=.4;play("fall",1.6);over("Crash!");
+      }
     }
+    while(pieces.length&&pieces[0].g.position.z-pieces[0].len>10)scene.remove(pieces.shift().g);
+    while(end>-110)makePiece();
   }
+  shake=Math.max(0,shake-dt);
+  const bob=playing&&!falling&&state==="run"?Math.sin(time*speed*.9)*.05:0;
+  camera.position.set(runner.position.x*.7+(Math.random()-.5)*shake,3+bob+Math.max(runner.position.y,-2)*.4,4.6);
+  camera.lookAt(runner.position.x*.5,1.1+Math.min(0,runner.position.y)*.5,-6);
   renderer.render(scene,camera);
 }
 tick();
 
 loadRunner().then(()=>{
-  $("msg").textContent="Arrows or swipe: left, right, jump, slide";
+  $("msg").textContent="Jump the ravines. Find the planks. Arrows or swipe.";
   $("go").hidden=false;
 }).catch(e=>$("msg").textContent=e.message);
-loadForest().catch(e=>$("note").textContent="Forest pack not shown: "+e.message);
 </script>
 </body>
 </html>
