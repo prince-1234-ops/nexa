@@ -96,6 +96,7 @@
   sheet.hidden = true;
   sheet.innerHTML = `
     <button type="button" class="nexa-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Talk to Nexa AI</button>
+    <a href="donate.html" class="nexa-ai"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2.2 0 3 6 1.600 6 4.600 0 1.400-1.300 2.200-3 2.200-1.400 0-2.600-.6-3-1.700M12 6v1.500M12 16.500V18"/></svg>Donate</a>
     <a href="reels.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>Reels</a>
     <a href="games.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4M15.5 11.5h.01M18 14h.01"/></svg>Games</a>
     <a href="settings.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Settings</a>
@@ -122,7 +123,7 @@
   });
 
   // Starts or ends the AI voice
-  sheet.querySelector(".nexa-ai").addEventListener("click", (e) => {
+  sheet.querySelector("button.nexa-ai").addEventListener("click", (e) => {
     e.stopPropagation();
     sheet.hidden = true;
     const voice = window.nexaVoiceHost.NexaVoice;
