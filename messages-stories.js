@@ -17,8 +17,21 @@
             object-fit: cover; border-radius: 50% !important; }
         .nx-pic { grid-area: pic; display: grid; place-items: center; font-weight: 700;
             background: linear-gradient(145deg, #347eae, #142d45); }
-        .conversationButton { grid-template-columns: auto minmax(0, 1fr) auto !important;
-            grid-template-areas: "pic name badge" "pic preview badge" !important; }
+        .conversationButton { display: grid !important; text-align: left;
+            grid-template-columns: 48px minmax(0, 1fr) auto !important;
+            grid-template-areas: "pic name badge" "pic preview badge" !important;
+            align-items: center; column-gap: 12px; padding: 12px !important; }
+        /* one picture only: hide any other picture or extra item in a chat row */
+        .conversationButton > :not(.nx-pic):not(.nx-name):not(.nx-preview):not(.nx-badge),
+        #conversationsList > div > .conversationButton ~ *,
+        #conversationsList > div > :has(~ .conversationButton),
+        .conversationButton::before, .conversationButton::after,
+        #chatAvatar > img ~ img { display: none !important; }
+        .conversationButton > .nx-name { grid-area: name; }
+        .conversationButton > .nx-preview { grid-area: preview; }
+        .conversationButton > .nx-badge { grid-area: badge; }
+        .nx-name, .nx-preview { min-width: 0; overflow: hidden;
+            white-space: nowrap; text-overflow: ellipsis; }
         .nx-story { box-shadow: 0 0 0 2px #06101b, 0 0 0 4px #80f2ff, 0 0 14px 4px #55baff !important; }
         .nx-viewer { position: fixed; inset: 0; z-index: 100000; background: #000;
             display: flex; align-items: center; justify-content: center; }
@@ -34,6 +47,19 @@
     function decorate() {
         document.querySelectorAll(".conversationButton").forEach((button) => {
             const id = button.dataset.userId;
+            // Mark the name, short message and unread number
+            if (!button.querySelector(":scope > .nx-name")) {
+                const name = button.querySelector(":scope > strong");
+                if (name) {
+                    name.classList.add("nx-name");
+                    const preview = name.nextElementSibling;
+                    if (preview) {
+                        preview.classList.add("nx-preview");
+                        const badge = preview.nextElementSibling;
+                        if (badge && badge.tagName === "STRONG") badge.classList.add("nx-badge");
+                    }
+                }
+            }
             let pic = button.querySelector(".nx-pic");
             if (!pic) {
                 const person = findUserById(id) || {};
