@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NEXA Forest Run</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9fd3f0;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
+canvas{display:block}
+#top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;font-weight:700;color:#fff;text-shadow:0 1px 4px #000}
+#top a{color:#fff;text-decoration:none}
+#panel{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);width:min(320px,85vw);padding:22px;border-radius:18px;background:#081624ee;color:#fff;text-align:center}
+#panel button{margin-top:12px;padding:12px 30px;border:0;border-radius:12px;background:#2589e8;color:#fff;font-size:18px;font-weight:700}
+#note{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));color:#fff;font-size:12px;text-align:center;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<div id="top"><a href="games.html">← Games</a><span id="score">0 m</span></div>
+<div id="panel"><div id="msg">Loading your runner…</div><button id="go" hidden>Run</button></div>
+<div id="note"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/fflate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const FILES={run:"Fast Run (1).fbx",jump:"Unarmed Jump Running.fbx",slide:"Running Slide.fbx",fall:"Falling To Roll.fbx"};
+const FOREST="forest-terrain-free-low-poly-game-ready.zip";
+const path=n=>"models/"+encodeURIComponent(n);
+const $=id=>document.getElementById(id);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fd3f0);
+scene.fog=new THREE.Fog(0x9fd3f0,30,90);
+const camera=new THREE.PerspectiveCamera(65,1,.1,200);
+camera.position.set(0,3.4,5.5);camera.lookAt(0,1,-5);
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener("resize",resize);resize();
+scene.add(new THREE.HemisphereLight(0xffffff,0x446633,1));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(5,10,4);scene.add(sun);
+
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+function mesh(geo,color,x,y,z,parent=scene){const m=new THREE.Mesh(geo,mat(color));m.position.set(x,y,z);parent.add(m);return m}
+mesh(new THREE.PlaneGeometry(200,200),0x3f7d3a,0,-.02,-60).rotation.x=-Math.PI/2;
+mesh(new THREE.PlaneGeometry(7,200),0x8a6a45,0,0,-60).rotation.x=-Math.PI/2;
+
+/* moving scenery */
+const scenery=[];
+for(let i=0;i<40;i++){
+  const t=new THREE.Group(),side=i%2?1:-1;
+  mesh(new THREE.CylinderGeometry(.25,.35,1.5),0x5a3b28,0,.75,0,t);
+  mesh(new THREE.ConeGeometry(1.5,3.5,7),0x1f5c3a,0,3,0,t);
+  t.position.set(side*(5+Math.random()*5),0,-i*2.4);
+  t.userData.loop=96;scene.add(t);scenery.push(t);
+}
+
+/* your forest pack, read straight from the zip */
+async function loadForest(){
+  const files={};
+  async function unzip(data){
+    const zip=await JSZip.loadAsync(data);
+    for(const f of Object.values(zip.files)){
+      if(f.dir)continue;
+      const blob=await f.async("blob");
+      if(/\.zip$/i.test(f.name))await unzip(blob);
+      else files[f.name.split("/").pop().toLowerCase()]=blob;
+    }
+  }
+  const res=await fetch(path(FOREST));
+  if(!res.ok)throw new Error("forest zip not found");
+  await unzip(await res.blob());
+  const name=Object.keys(files).find(n=>/\.(glb|gltf|fbx)$/.test(n));
+  if(!name)throw new Error("no glb, gltf or fbx inside the zip. Found: "+Object.keys(files).join(", "));
+  const manager=new THREE.LoadingManager();
+  manager.setURLModifier(u=>{
+    const b=files[decodeURIComponent(u).split(/[\/\\]/).pop().toLowerCase()];
+    return b?URL.createObjectURL(b):u;
+  });
+  const loader=name.endsWith("fbx")?new THREE.FBXLoader(manager):new THREE.GLTFLoader(manager);
+  const loaded=await loader.loadAsync(name);
+  const model=loaded.scene||loaded;
+  let box=new THREE.Box3().setFromObject(model);
+  const size=box.getSize(new THREE.Vector3());
+  model.scale.multiplyScalar(30/Math.max(size.x,size.z));
+  box=new THREE.Box3().setFromObject(model);
+  const c=box.getCenter(new THREE.Vector3()),w=box.max.x-box.min.x,d=box.max.z-box.min.z;
+  model.position.x-=c.x;model.position.z-=c.z;model.position.y-=box.min.y+.3;
+  for(const side of[-1,1])for(let i=0;i<4;i++){
+    const g=new THREE.Group();g.add(model.clone());
+    g.position.set(side*(w/2+4.5),0,-i*d);
+    g.userData.loop=d*4;g.userData.limit=d;scene.add(g);scenery.push(g);
+  }
+}
+
+/* runner */
+const runner=new THREE.Group();scene.add(runner);
+let mixer,actions={},current;
+function play(name,seconds){
+  const a=actions[name];
+  if(current&&current!==a)current.fadeOut(.12);
+  a.reset();
+  a.timeScale=seconds?a.getClip().duration/seconds:1;
+  a.fadeIn(.12).play();current=a;
+}
+async function loadRunner(){
+  const loader=new THREE.FBXLoader(),loaded={};
+  for(const key in FILES){
+    $("msg").textContent="Loading "+FILES[key]+"…";
+    try{loaded[key]=await loader.loadAsync(path(FILES[key]))}
+    catch(e){throw new Error("Could not load models/"+FILES[key])}
+  }
+  const model=Object.values(loaded).find(o=>{let s=false;o.traverse(c=>{if(c.isSkinnedMesh)s=true});return s});
+  if(!model)throw new Error("No character found. Download Fast Run again With Skin.");
+  const size=new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+  model.scale.multiplyScalar(1.8/size.y);
+  model.rotation.y=Math.PI;
+  model.traverse(c=>{if(c.isMesh)c.frustumCulled=false});
+  runner.add(model);
+  mixer=new THREE.AnimationMixer(model);
+  for(const key in loaded){
+    const clip=loaded[key].animations[0];
+    /* keep him in place: freeze forward and sideways hip movement */
+    for(const t of clip.tracks)if(/Hips\.position$/.test(t.name))
+      for(let i=0;i<t.values.length;i+=3){t.values[i]=t.values[0];t.values[i+2]=t.values[2]}
+    actions[key]=mixer.clipAction(clip);
+    if(key!=="run"){actions[key].setLoop(THREE.LoopOnce);actions[key].clampWhenFinished=true}
+  }
+  play("run");
+}
+
+/* game */
+const LENGTH={jump:.9,slide:1.1};
+let playing=false,lane=0,state="run",timer=0,speed=12,distance=0,spawn=0;
+const obstacles=[];
+function addObstacle(){
+  const type=["log","bar","rock"][Math.random()*3|0],l=(Math.random()*3|0)-1,g=new THREE.Group();
+  if(type==="log")mesh(new THREE.CylinderGeometry(.35,.35,1.8),0x6b3f22,0,.35,0,g).rotation.z=Math.PI/2;
+  if(type==="bar"){mesh(new THREE.BoxGeometry(1.9,.5,.4),0xb5452f,0,1.6,0,g);for(const x of[-.9,.9])mesh(new THREE.BoxGeometry(.12,1.6,.12),0x5a3b28,x,.8,0,g)}
+  if(type==="rock")mesh(new THREE.DodecahedronGeometry(.9),0x77807d,0,.8,0,g);
+  g.position.set(l*2,0,-60);g.userData={type,lane:l};scene.add(g);obstacles.push(g);
+}
+function move(dir){
+  if(!playing)return;
+  if(dir==="left")lane=Math.max(-1,lane-1);
+  else if(dir==="right")lane=Math.min(1,lane+1);
+  else if(state==="run"){state=dir;timer=0;play(dir,LENGTH[dir])}
+}
+addEventListener("keydown",e=>{
+  const d={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"jump"," ":"jump",ArrowDown:"slide"}[e.key];
+  if(d){e.preventDefault();move(d)}
+});
+let start;
+addEventListener("pointerdown",e=>start=[e.clientX,e.clientY]);
+addEventListener("pointerup",e=>{
+  if(!start)return;
+  const x=e.clientX-start[0],y=e.clientY-start[1];start=null;
+  if(Math.max(Math.abs(x),Math.abs(y))<30)return;
+  move(Math.abs(x)>Math.abs(y)?(x<0?"left":"right"):(y<0?"jump":"slide"));
+});
+$("go").onclick=e=>{
+  obstacles.splice(0).forEach(o=>scene.remove(o));
+  lane=0;state="run";speed=12;distance=0;spawn=1;playing=true;
+  runner.position.set(0,0,0);mixer.stopAllAction();current=null;play("run");
+  $("panel").hidden=true;e.target.blur();
+};
+function crash(){
+  playing=false;runner.position.y=0;play("fall",1.6);
+  $("msg").textContent="You ran "+Math.floor(distance)+" m";
+  $("go").textContent="Run again";$("panel").hidden=false;
+}
+
+const clock=new THREE.Clock();
+function tick(){
+  requestAnimationFrame(tick);
+  const dt=Math.min(clock.getDelta(),.05);
+  if(mixer)mixer.update(dt);
+  if(playing){
+    const step=speed*dt;
+    speed=Math.min(24,speed+dt*.2);distance+=step;$("score").textContent=Math.floor(distance)+" m";
+    for(const s of scenery){s.position.z+=step;if(s.position.z>(s.userData.limit||8))s.position.z-=s.userData.loop}
+    if((spawn-=dt)<0){addObstacle();spawn=Math.max(.9,1.7-distance/1500)}
+    runner.position.x+=(lane*2-runner.position.x)*Math.min(1,dt*12);
+    let p=0;
+    if(state!=="run"){
+      timer+=dt;p=timer/LENGTH[state];
+      if(p>=1){state="run";p=0;play("run")}
+    }
+    runner.position.y=state==="jump"?Math.sin(p*Math.PI)*.8:0;
+    for(let i=obstacles.length-1;i>=0;i--){
+      const o=obstacles[i],u=o.userData;o.position.z+=step;
+      const hit=Math.abs(o.position.z)<.6&&Math.abs(o.position.x-runner.position.x)<1;
+      const safe=(u.type==="log"&&state==="jump"&&p>.1&&p<.9)||(u.type==="bar"&&state==="slide");
+      if(hit&&!safe){crash();break}
+      if(o.position.z>6){scene.remove(o);obstacles.splice(i,1)}
+    }
+  }
+  renderer.render(scene,camera);
+}
+tick();
+
+loadRunner().then(()=>{
+  $("msg").textContent="Arrows or swipe: left, right, jump, slide";
+  $("go").hidden=false;
+}).catch(e=>$("msg").textContent=e.message);
+loadForest().catch(e=>$("note").textContent="Forest pack not shown: "+e.message);
+</script>
+</body>
+</html>
