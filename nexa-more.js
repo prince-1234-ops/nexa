@@ -138,3 +138,33 @@
     location.href = "index.html";
   });
 })();
+
+/* Gives Nexa AI the information on your About page */
+(function () {
+  let about = "";
+
+  fetch("about.html", { cache: "no-cache" })
+    .then((res) => (res.ok ? res.text() : ""))
+    .then((html) => {
+      const page = new DOMParser().parseFromString(html, "text/html");
+      page.querySelectorAll("script, style, nav, aside").forEach((el) => el.remove());
+      about = page.body.textContent.replace(/\s+/g, " ").trim().slice(0, 6000);
+    })
+    .catch(() => {});
+
+  const send = WebSocket.prototype.send;
+  WebSocket.prototype.send = function (data) {
+    // Add the About text to the voice file's first greeting message
+    if (about && typeof data === "string" && data.includes("tapped the NEXA logo")) {
+      const message = JSON.parse(data);
+      if (message.realtimeInput?.text) {
+        message.realtimeInput.text +=
+          " Here is the NEXA About page. Use it to answer questions about NEXA, " +
+          "such as who created it. If the answer is not there, say you do not know. " +
+          "Do not read it out now. ABOUT PAGE: " + about;
+        data = JSON.stringify(message);
+      }
+    }
+    return send.call(this, data);
+  };
+})();
