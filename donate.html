@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Support NEXA</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;justify-content:center;align-items:center;
+    padding:20px;box-sizing:border-box;font-family:system-ui,sans-serif;color:#fff;
+    background:radial-gradient(circle at top,#123456,#06101b 70%)}
+  main{width:100%;max-width:380px;padding:24px;text-align:center;border-radius:24px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.2);
+    box-shadow:0 0 30px rgba(90,200,255,.25)}
+  .amounts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  button,input,.dial{font:inherit;color:#fff;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:12px 4px;
+    box-sizing:border-box}
+  button,.dial{cursor:pointer}
+  button.on{background:rgba(90,200,255,.4)}
+  input,.wide,.dial{width:100%;margin-top:10px}
+  .dial{display:block;text-decoration:none}
+  a{color:#9fdcff}
+</style>
+</head>
+<body>
+<main>
+  <h1>Support NEXA 💙</h1>
+  <p>NEXA is built with little money. Any help is welcome.</p>
+
+  <div class="amounts" id="amounts"></div>
+  <input id="other" type="number" min="1" max="60" placeholder="Other amount ($1 to $60)">
+
+  <div id="pay" hidden>
+    <p id="text"></p>
+    <h2 id="number"></h2>
+    <button type="button" class="wide" id="copy">Copy number</button>
+    <a class="dial" href="tel:*182%23">Open Mobile Money (*182#)</a>
+  </div>
+
+  <p><a href="home.html">← Back to NEXA</a></p>
+</main>
+
+<script>
+  // PUT YOUR MOBILE MONEY NUMBER AND NAME HERE
+  const MOMO_NUMBER = "07XXXXXXXX";
+  const MOMO_NAME = "YOUR NAME";
+
+  const $ = (id) => document.getElementById(id);
+
+  function choose(amount, button) {
+    document.querySelectorAll(".amounts button").forEach((b) => b.classList.remove("on"));
+    if (button) button.classList.add("on");
+    const ok = amount >= 1 && amount <= 60;
+    $("pay").hidden = !ok;
+    $("text").textContent =
+      `Thank you! Send the value of $${amount} in francs by Mobile Money to ${MOMO_NAME}:`;
+    $("number").textContent = MOMO_NUMBER;
+  }
+
+  [1, 2, 3, 4, 6, 10, 20, 60].forEach((amount) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "$" + amount;
+    button.onclick = () => { $("other").value = ""; choose(amount, button); };
+    $("amounts").appendChild(button);
+  });
+
+  $("other").oninput = () => choose(Number($("other").value));
+
+  $("copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(MOMO_NUMBER);
+      $("copy").textContent = "Copied ✓";
+    } catch {
+      $("copy").textContent = "Press and hold the number to copy";
+    }
+  };
+</script>
+</body>
+</html>
