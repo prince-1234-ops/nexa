@@ -1,6 +1,7 @@
 /* =========================================================
    NEXA — people.js
-   Friend data is stored in the nexa_friends table.
+   Followers. Each row in nexa_friends means:
+   user_id follows friend_id.
 ========================================================= */
 
 (function () {
@@ -19,10 +20,6 @@
                 return supabaseClient;
             }
         } catch (e) {}
-
-        if (window.nexaSupabase && window.nexaSupabase.from) {
-            return window.nexaSupabase;
-        }
 
         return null;
     }
@@ -59,8 +56,9 @@
         me: null,
         myProfile: null,
         people: [],
-        iAdded: new Set(),
-        addedMe: new Set(),
+        iFollow: new Set(),
+        followsMe: new Set(),
+        followers: new Map(),   // person id -> number of followers
         busy: new Set(),
         query: ""
     };
@@ -93,6 +91,7 @@
 
     function personAvatarUrl(person) {
         return (
+            person.profile_picture ||
             person.avatar_url ||
             person.avatar ||
             person.photo_url ||
@@ -103,6 +102,12 @@
 
     function initial(person) {
         return personName(person).trim().charAt(0).toUpperCase() || "N";
+    }
+
+    function followerText(id) {
+        const count = state.followers.get(id) || 0;
+        return count.toLocaleString("en") +
+            (count === 1 ? " follower" : " followers");
     }
 
     function setAvatar(element, person) {
@@ -161,11 +166,7 @@
             .maybeSingle();
 
         if (error) {
-            console.error(
-                "NEXA my profile error:",
-                error.message,
-                error.code
-            );
+            console.error("NEXA my profile error:", error.message, error.code);
         }
 
         state.myProfile = data || {
@@ -194,11 +195,6 @@
             els.myProfileName.textContent = personName(profile);
         }
 
-        if (els.myProfileUsername) {
-            els.myProfileUsername.textContent =
-                personUsername(profile) || "@nexauser";
-        }
-
         if (els.myProfileBio) {
             els.myProfileBio.textContent = profile.bio || "No bio yet.";
         }
@@ -217,11 +213,7 @@
             .limit(500);
 
         if (error) {
-            console.error(
-                "NEXA people load error:",
-                error.message,
-                error.code
-            );
+            console.error("NEXA people load error:", error.message, error.code);
             notify("Couldn't load people.", "error");
             state.people = [];
             return;
@@ -230,67 +222,76 @@
         state.people = data || [];
     }
 
-    async function loadFriends() {
+    async function loadFollows() {
         const me = state.me.id;
+        const rows = [];
+        const pageSize = 1000;
 
-        const { data, error } = await client
-            .from("nexa_friends")
-            .select("user_id, friend_id")
-            .or("user_id.eq." + me + ",friend_id.eq." + me);
+        // Read in pages so counts stay right after 1,000 follows
+        for (let from = 0; ; from += pageSize) {
+            const { data, error } = await client
+                .from("nexa_friends")
+                .select("user_id, friend_id")
+                .order("user_id")
+                .order("friend_id")
+                .range(from, from + pageSize - 1);
 
-        if (error) {
-            console.error(
-                "NEXA friends load error:",
-                error.message,
-                error.code,
-                error.hint
-            );
-
-            if (error.code === "42P01" || error.code === "PGRST205") {
-                notify(
-                    "Friends table missing. Run the SQL in Supabase first.",
-                    "error"
-                );
+            if (error) {
+                console.error("NEXA followers load error:", error.message, error.code);
+                notify("Couldn't load followers.", "error");
+                return;
             }
 
-            return;
+            rows.push(...data);
+
+            if (data.length < pageSize) break;
         }
 
-        state.iAdded = new Set();
-        state.addedMe = new Set();
+        state.iFollow = new Set();
+        state.followsMe = new Set();
+        state.followers = new Map();
 
-        (data || []).forEach((row) => {
-            if (row.user_id === me) {
-                state.iAdded.add(row.friend_id);
-            }
+        rows.forEach((row) => {
+            state.followers.set(
+                row.friend_id,
+                (state.followers.get(row.friend_id) || 0) + 1
+            );
 
-            if (row.friend_id === me) {
-                state.addedMe.add(row.user_id);
-            }
+            if (row.user_id === me) state.iFollow.add(row.friend_id);
+            if (row.friend_id === me) state.followsMe.add(row.user_id);
         });
     }
 
-    /* ---------- Friend actions ---------- */
-    async function toggleFriend(targetId) {
+    /* ---------- Follow / Unfollow ---------- */
+    function setFollowing(id, following) {
+        if (state.iFollow.has(id) === following) return;
+
+        const count = state.followers.get(id) || 0;
+
+        if (following) {
+            state.iFollow.add(id);
+            state.followers.set(id, count + 1);
+        } else {
+            state.iFollow.delete(id);
+            state.followers.set(id, Math.max(0, count - 1));
+        }
+    }
+
+    async function toggleFollow(targetId) {
         if (!targetId || state.busy.has(targetId)) return;
 
         state.busy.add(targetId);
 
         const me = state.me.id;
-        const wasAdded = state.iAdded.has(targetId);
+        const wasFollowing = state.iFollow.has(targetId);
 
-        // Update the display immediately while the database request runs.
-        if (wasAdded) {
-            state.iAdded.delete(targetId);
-        } else {
-            state.iAdded.add(targetId);
-        }
-
+        // Update the screen first, then save
+        setFollowing(targetId, !wasFollowing);
         render();
 
         let error = null;
 
-        if (wasAdded) {
+        if (wasFollowing) {
             ({ error } = await client
                 .from("nexa_friends")
                 .delete()
@@ -299,12 +300,8 @@
         } else {
             ({ error } = await client
                 .from("nexa_friends")
-                .insert({
-                    user_id: me,
-                    friend_id: targetId
-                }));
+                .insert({ user_id: me, friend_id: targetId }));
 
-            // A duplicate insert may happen if the request was already sent.
             if (error && error.code === "23505") {
                 error = null;
             }
@@ -313,56 +310,26 @@
         state.busy.delete(targetId);
 
         if (error) {
-            console.error(
-                "NEXA friend error:",
-                error.message,
-                error.details,
-                error.hint,
-                error.code
-            );
-
-            // Restore the previous state if the request failed.
-            if (wasAdded) {
-                state.iAdded.add(targetId);
-            } else {
-                state.iAdded.delete(targetId);
-            }
-
+            console.error("NEXA follow error:", error.message, error.code);
+            setFollowing(targetId, wasFollowing);
             render();
-            notify("Couldn't update friend. Try again.", "error");
+            notify("Couldn't update follow. Try again.", "error");
             return;
         }
 
         const person = state.people.find((item) => item.id === targetId);
         const name = person ? personName(person) : "this person";
 
-        if (wasAdded) {
-            notify("Removed " + name + ".");
-        } else if (state.addedMe.has(targetId)) {
-            notify("You and " + name + " are now friends.");
-        } else {
-            notify("Friend request sent to " + name + ".");
-        }
+        notify(
+            (wasFollowing ? "You unfollowed " : "You're following ") + name + "."
+        );
     }
 
     /* ---------- Rendering ---------- */
-    function friendState(id) {
-        const mine = state.iAdded.has(id);
-        const theirs = state.addedMe.has(id);
-
-        if (mine && theirs) return "friends";
-        if (mine) return "requested";
-        if (theirs) return "incoming";
-
-        return "none";
-    }
-
-    function buttonLabel(status) {
-        if (status === "friends") return "Friends ✓";
-        if (status === "requested") return "Requested";
-        if (status === "incoming") return "Accept";
-
-        return "Add friend";
+    function buttonLabel(id) {
+        if (state.iFollow.has(id)) return "Following ✓";
+        if (state.followsMe.has(id)) return "Follow back";
+        return "Follow";
     }
 
     function filteredPeople() {
@@ -380,7 +347,6 @@
     }
 
     function cardHTML(person) {
-        const status = friendState(person.id);
         const avatarUrl = personAvatarUrl(person);
 
         const avatarStyle = avatarUrl
@@ -390,46 +356,36 @@
             : "";
 
         const avatarText = avatarUrl ? "" : esc(initial(person));
-        const profileUrl =
-            "profile.html?id=" + encodeURIComponent(person.id);
-        const messageUrl =
-            "messages.html?user=" + encodeURIComponent(person.id);
+        const profileUrl = "profile.html?id=" + encodeURIComponent(person.id);
+        const messageUrl = "messages.html?user=" + encodeURIComponent(person.id);
+        const followsYou = state.followsMe.has(person.id)
+            ? " · Follows you"
+            : "";
 
         return (
-            '<article class="user-card person-card" data-id="' +
-            esc(person.id) +
-            '">' +
-                '<a class="user-avatar person-avatar" href="' +
-                profileUrl +
-                '"' +
-                avatarStyle +
-                ">" +
-                    avatarText +
-                "</a>" +
+            '<article class="user-card person-card" data-id="' + esc(person.id) + '">' +
+                '<a class="user-avatar person-avatar" href="' + profileUrl + '"' +
+                avatarStyle + ">" + avatarText + "</a>" +
                 '<div class="user-info person-info">' +
-                    '<a class="user-name" href="' +
-                    profileUrl +
-                    '">' +
+                    '<a class="user-name" href="' + profileUrl + '">' +
                         esc(personName(person)) +
-                    "</a>" +
+                    "</a> " +
                     '<span class="user-username">' +
                         esc(personUsername(person)) +
                     "</span>" +
+                    '<p class="user-bio">' +
+                        followerText(person.id) + followsYou +
+                    "</p>" +
                     '<p class="user-bio">' +
                         esc(person.bio || "No bio yet.") +
                     "</p>" +
                 "</div>" +
                 '<div class="user-actions person-actions">' +
-                    '<button type="button" class="friend-button add-friend-button ' +
-                    status +
-                    '" data-action="friend" data-id="' +
-                    esc(person.id) +
-                    '">' +
-                        buttonLabel(status) +
-                    "</button>" +
-                    '<a class="message-button" href="' +
-                    messageUrl +
-                    '">Message</a>' +
+                    '<button type="button" class="follow-button" data-action="follow" data-id="' +
+                    esc(person.id) + '">' +
+                        buttonLabel(person.id) +
+                    "</button> " +
+                    '<a class="message-button" href="' + messageUrl + '">Message</a>' +
                 "</div>" +
             "</article>"
         );
@@ -437,6 +393,12 @@
 
     function render() {
         const people = filteredPeople();
+
+        if (els.myProfileUsername && state.myProfile) {
+            els.myProfileUsername.textContent =
+                (personUsername(state.myProfile) || "@nexauser") +
+                " · " + followerText(state.me.id);
+        }
 
         if (els.peopleCount) {
             els.peopleCount.textContent =
@@ -448,9 +410,7 @@
             els.searchStatus.textContent = state.query.trim()
                 ? people.length +
                   (people.length === 1 ? " result" : " results") +
-                  ' for "' +
-                  state.query.trim() +
-                  '"'
+                  ' for "' + state.query.trim() + '"'
                 : "";
         }
 
@@ -471,56 +431,44 @@
     function bindEvents() {
         if (els.usersList) {
             els.usersList.addEventListener("click", (event) => {
-                const button = event.target.closest(
-                    '[data-action="friend"]'
-                );
+                const button = event.target.closest('[data-action="follow"]');
 
-                if (!button || !els.usersList.contains(button)) return;
+                if (!button) return;
 
-                toggleFriend(button.getAttribute("data-id"));
+                toggleFollow(button.getAttribute("data-id"));
             });
         }
+
+        const search = () => {
+            state.query = els.searchInput ? els.searchInput.value : "";
+            render();
+        };
 
         let searchTimer = null;
 
         if (els.searchInput) {
             els.searchInput.addEventListener("input", () => {
                 window.clearTimeout(searchTimer);
-
-                searchTimer = window.setTimeout(() => {
-                    state.query = els.searchInput.value;
-                    render();
-                }, 150);
+                searchTimer = window.setTimeout(search, 150);
             });
 
             els.searchInput.addEventListener("keydown", (event) => {
-                if (event.key === "Enter") {
-                    state.query = els.searchInput.value;
-                    render();
-                }
+                if (event.key === "Enter") search();
             });
         }
 
         if (els.searchButton) {
-            els.searchButton.addEventListener("click", () => {
-                state.query = els.searchInput
-                    ? els.searchInput.value
-                    : "";
-
-                render();
-            });
+            els.searchButton.addEventListener("click", search);
         }
 
         if (els.clearButton) {
             els.clearButton.addEventListener("click", () => {
-                state.query = "";
-
                 if (els.searchInput) {
                     els.searchInput.value = "";
                     els.searchInput.focus();
                 }
 
-                render();
+                search();
             });
         }
 
@@ -538,9 +486,7 @@
     /* ---------- Initialize ---------- */
     async function init() {
         if (!client) {
-            console.error(
-                "NEXA: Supabase client not found. Check supabase.js."
-            );
+            console.error("NEXA: Supabase client not found. Check supabase.js.");
             notify("Supabase isn't connected.", "error");
             return;
         }
@@ -556,7 +502,7 @@
             await Promise.all([
                 loadMyProfile(),
                 loadPeople(),
-                loadFriends()
+                loadFollows()
             ]);
 
             render();
