@@ -4,19 +4,26 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NEXA Forest Run</title>
+  <link rel="icon" type="image/jpeg" href="images/nexa.jpeg">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#87a9c4;font-family:system-ui,sans-serif;touch-action:none;user-select:none}
-canvas{display:block}
+html,body{margin:0;height:100%;overflow:hidden;background:#87a9c4;font-family:system-ui,sans-serif;user-select:none}
+canvas{display:block;touch-action:none}
 #top{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;font-weight:700;color:#fff;text-shadow:0 1px 4px #000}
 #top a{color:#fff;text-decoration:none}
 #panel{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);width:min(320px,85vw);padding:22px;border-radius:18px;background:#081624ee;color:#fff;text-align:center}
 #panel button{margin-top:12px;padding:12px 30px;border:0;border-radius:12px;background:#2589e8;color:#fff;font-size:18px;font-weight:700}
 #note{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));color:#fff;font-size:12px;text-align:center;text-shadow:0 1px 3px #000}
+#panel{top:auto;bottom:8px;transform:translateX(-50%);width:min(430px,92vw);max-height:50%;overflow:auto;padding:14px;touch-action:pan-y}
+#panel button{margin:4px;padding:8px 12px;font-size:14px}
+#panel #go{padding:12px 60px;font-size:20px}
+#panel button.on{background:#e6a11c}
+#panel button:disabled{opacity:.45}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div id="top"><a href="games.html">← Games</a><span id="score">0 m</span></div>
-<div id="panel"><div id="msg">Loading your runner…</div><button id="go" hidden>Run</button></div>
+<div id="panel"><div id="msg">Loading your runner…</div><button id="go" hidden>Play</button><div id="tabs"></div><div id="list"></div></div>
 <div id="note"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
@@ -49,7 +56,7 @@ scene.fog=new THREE.Fog(0xb7c9cc,25,105);
 const camera=new THREE.PerspectiveCamera(68,1,.1,500);
 function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener("resize",resize);resize();
-scene.add(new THREE.HemisphereLight(0xcfe3ff,0x3b3a22,.75));
+const hemi=new THREE.HemisphereLight(0xcfe3ff,0x3b3a22,.75);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe2b0,1);sun.position.set(8,14,6);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-12,right:12,top:20,bottom:-12});sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 
@@ -123,7 +130,7 @@ function add(parent,geo,mat,x,y,z,shadow){
 }
 
 /* cave river, boat and optional poses */
-const CAVE=1000,START=Math.max(0,+new URLSearchParams(location.search).get("start")||0);
+let CAVE=1000,level=1;const START=Math.max(0,+new URLSearchParams(location.search).get("start")||0);
 const flow=paint(256,speckle("#17606e",["#2f8b99","#c9eef0","#0f4550","#6fc0c8"],650,3,26),5,2);
 const river=lam({map:flow,emissive:0x0a2a30});
 const stone=lam({map:rockTex,side:THREE.BackSide,color:0x8a8078});
@@ -149,9 +156,9 @@ function makePiece(){
   if(safe>0)safe--;
   if(made>=CAVE){type="river";len=22}
   else if(!safe&&pieces.length&&pieces[pieces.length-1].type==="road"){
-    const r=Math.random();type=r<.25?"gap":r<.5?"bridge":r<.65&&made>120?"rope":"road";
+    const r=Math.random();type=r<.2?"gap":level>1&&r<.38?"bridge":level>1&&r<.48?"rope":"road";
   }
-  if(type==="gap"){len=R(3.2,4.6);holes.push({lane:null,a:.1,b:len-.1})}
+  if(type==="gap"){len=R(2.6,3.5);holes.push({lane:null,a:.1,b:len-.1})}
   if(type==="road"){
     add(g,new THREE.BoxGeometry(60,12,len),[rock,rock,grass,rock,rock,rock],0,-6,-len/2);
     add(g,new THREE.PlaneGeometry(6.4,len),dirt,0,.01,-len/2).rotation.x=-Math.PI/2;
@@ -162,12 +169,12 @@ function makePiece(){
     }
     for(let i=0;i<14;i++)add(g,pebble,rock,(i%2?1:-1)*R(3.2,5),.05,-R(0,len)).scale.setScalar(R(.4,1.4));
     if(!safe){
-      const spots=distance>250?[4,12]:[8];
+      const spots=distance>600?[4,12]:[8];
       for(const u of spots){
         const kind=["log","branch","rock"][Math.random()*3|0],lane=(Math.random()*3|0)-1;
         if(kind==="rock"){
           add(g,boulder,rock,lane*2,.6,-u,true);blocks.push({kind,lane,u});
-          if(distance>500){const other=lane===1?-1:lane+1;add(g,boulder,rock,other*2,.6,-u,true);blocks.push({kind,lane:other,u})}
+          if(level>3&&distance>800){const other=lane===1?-1:lane+1;add(g,boulder,rock,other*2,.6,-u,true);blocks.push({kind,lane:other,u})}
         }else{
           const y=kind==="log"?.4:1.75;
           add(g,new THREE.CylinderGeometry(.4,.45,7,10),bark,0,y,-u,true).rotation.z=Math.PI/2;
@@ -179,12 +186,12 @@ function makePiece(){
   if(type==="bridge"){
     len=22;
     const broken={};
-    for(let start=4;start<len-4;start+=8){
-      const open=Math.random()<.35?null:(Math.random()*3|0)-1;
+    for(let start=4;start<len-4;start+=9){
+      const open=Math.random()<.2?null:(Math.random()*3|0)-1;
       const all=open===null,skip=(Math.random()*3|0)-1;
       for(const l of[-1,0,1])if(all||l!==skip){
-        for(let k=0;k<3;k++)broken[l+":"+(start+k)]=true;
-        holes.push({lane:l,a:start,b:start+3});
+        for(let k=0;k<2;k++)broken[l+":"+(start+k)]=true;
+        holes.push({lane:l,a:start,b:start+2});
       }
     }
     for(let u=0;u<len;u++)for(const l of[-1,0,1])if(!broken[l+":"+u]){
@@ -228,7 +235,7 @@ function makePiece(){
 }
 function reset(){
   for(const p of pieces)scene.remove(p.g);
-  pieces.length=0;end=14;safe=4;distance=START;made=START-14;
+  pieces.length=0;end=14;safe=5;distance=START;made=START-14;
   while(end>-110)makePiece();
 }
 reset();
@@ -270,13 +277,13 @@ async function loadRunner(){
 }
 
 /* game */
-const LENGTH={jump:.95,slide:1.1};
-let swinging=false,inBoat=false,playing=false,falling=0,lane=0,state="run",timer=0,speed=12,shake=0;
+const LENGTH={jump:1.1,slide:1.1};
+let swinging=false,inBoat=false,playing=false,falling=0,lane=0,state="run",timer=0,speed=9,shake=0,home=true,hearts=3,shield=0,goal=300;
 function move(dir){
   if(!playing||falling||swinging)return;
   if(dir==="left")lane=Math.max(-1,lane-1);
   else if(dir==="right")lane=Math.min(1,lane+1);
-  else if(state!==dir){state=dir;timer=0;play(dir,LENGTH[dir])}
+  else if(state!==dir){if(dir==="jump")save.stats.jumps++;state=dir;timer=0;play(dir,LENGTH[dir])}
 }
 addEventListener("keydown",e=>{
   const d={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"jump"," ":"jump",ArrowDown:"slide"}[e.key];
@@ -290,15 +297,98 @@ addEventListener("pointerup",e=>{
   if(Math.max(Math.abs(x),Math.abs(y))<30)return;
   move(Math.abs(x)>Math.abs(y)?(x<0?"left":"right"):(y<0?"jump":"slide"));
 });
+const LEVELS=[["Forest",300,1e9],["Broken bridges",600,1e9],["Cave escape",700,350],["Endless",1e9,1000]];
+const RUNNERS=[["Classic",0,0xffffff],["Golden",400,0xffc94d],["Ice",700,0x8fdcff],["Shadow",1200,0x444455]];
+const MISSIONS=[["Run 1,000 m in total","metres",1000,150],["Jump 25 times","jumps",25,100],["Swing on 3 ropes","ropes",3,150],["Reach the cave","caves",1,250]];
+const TIMES={Day:[0xffffff,0xb7c9cc,1,.75],Sunset:[0xffa878,0xc98a70,.8,.55],Night:[0x2a3a66,0x0d1526,.25,.35]};
+let save={coins:0,owned:[0],runner:0,unlocked:1,level:1,time:"Day",fog:"Clear",weather:"Sunny",stats:{metres:0,jumps:0,ropes:0,caves:0},claimed:[],day:"",streak:0};
+try{save=Object.assign(save,JSON.parse(localStorage.getItem("nexaForest")))}catch(e){}
+const store=()=>{try{localStorage.setItem("nexaForest",JSON.stringify(save))}catch(e){}};
+let tab="Levels";
+function tint(){
+  runner.traverse(c=>{if(c.isMesh)for(const m of[].concat(c.material)){m.userData.base=m.userData.base||m.color.clone();m.color.copy(m.userData.base).multiply(new THREE.Color(RUNNERS[save.runner][2]))}});
+}
+function button(text,fn,on,off){
+  const b=document.createElement("button");b.textContent=text;b.disabled=!!off;if(on)b.className="on";
+  b.onclick=()=>{fn();store();menu()};return b;
+}
+function row(...items){const d=document.createElement("div");d.append(...items);$("list").append(d)}
+function menu(){
+  $("tabs").replaceChildren(...["Levels","Runners","World","Missions","Daily"].map(t=>button(t,()=>tab=t,tab===t)));
+  $("list").replaceChildren();
+  $("score").textContent="🪙 "+save.coins;
+  if(tab==="Levels")LEVELS.forEach((l,i)=>row(button((i+1)+". "+l[0]+(l[1]<1e9?" ("+l[1]+" m)":""),()=>{save.level=i+1;level=i+1;CAVE=l[2];reset()},save.level===i+1,i+1>save.unlocked)));
+  if(tab==="Runners")RUNNERS.forEach((r,i)=>{
+    const has=save.owned.includes(i);
+    row(button(r[0]+(has?"":" · 🪙 "+r[1]),()=>{if(!has){save.coins-=r[1];save.owned.push(i)}save.runner=i;tint()},save.runner===i,!has&&save.coins<r[1]));
+  });
+  if(tab==="World")for(const [key,choices] of[["time",["Day","Sunset","Night"]],["fog",["Clear","Foggy"]],["weather",["Sunny","Rain","Snow"]]])
+    row(...choices.map(c=>button(c,()=>save[key]=c,save[key]===c)));
+  if(tab==="Missions")MISSIONS.forEach(([name,key,need,prize],i)=>{
+    const have=Math.min(need,Math.floor(save.stats[key])),done=save.claimed.includes(i);
+    row(name+" ("+have+"/"+need+") ",button(done?"Claimed":"Claim 🪙 "+prize,()=>{save.claimed.push(i);save.coins+=prize},false,done||have<need));
+  });
+  if(tab==="Daily"){
+    const today=new Date().toDateString(),got=save.day===today,yesterday=new Date(Date.now()-864e5).toDateString();
+    const streak=save.day===yesterday?save.streak+1:1,prize=80+20*Math.min(streak,7);
+    row(button(got?"Come back tomorrow":"Claim day "+streak+" · 🪙 "+prize,()=>{save.coins+=prize;save.day=today;save.streak=streak},false,got));
+  }
+}
+function goHome(message){
+  home=true;playing=false;falling=0;swinging=false;inBoat=false;boat.visible=false;state="run";
+  reset();runner.position.set(0,0,0);runner.rotation.y=Math.PI;runner.scale.y=1;
+  mixer.stopAllAction();current=null;if(actions.idle)play("idle");
+  $("msg").textContent=message;$("go").hidden=false;$("panel").hidden=false;menu();
+}
 $("go").onclick=e=>{
-  reset();swinging=false;inBoat=false;boat.visible=false;runner.scale.y=1;lane=0;state="run";speed=12;falling=0;shake=0;playing=true;
-  runner.position.set(0,0,0);mixer.stopAllAction();current=null;play("run");
-  $("panel").hidden=true;e.target.blur();
+  e.target.blur();const l=LEVELS[save.level-1];level=save.level;goal=l[1];CAVE=l[2];
+  reset();lane=0;timer=0;speed=9;shake=0;hearts=3;shield=0;home=false;playing=true;
+  runner.rotation.y=0;mixer.stopAllAction();current=null;play("run");
+  $("panel").hidden=true;
 };
-function over(why){
+function over(why,won){
+  if(!playing)return;
   playing=false;
-  $("msg").textContent=why+" You ran "+Math.floor(distance)+" m";
-  $("go").textContent="Run again";$("panel").hidden=false;
+  const ran=Math.floor(distance-START),coins=Math.floor(ran/5)+(won?150:0);
+  save.coins+=coins;save.stats.metres+=ran;
+  if(won&&save.level===save.unlocked&&save.unlocked<4)save.level=++save.unlocked;
+  store();
+  setTimeout(()=>goHome(why+" "+ran+" m · +"+coins+" coins"),1700);
+}
+
+/* rain and snow */
+function cloud(n,streak){
+  const p=[];
+  for(let i=0;i<n;i++){const x=R(-14,14),y=R(0,14),z=R(-30,5);p.push(x,y,z);if(streak)p.push(x,y+.5,z)}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
+  const o=streak?new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xbfd8ff,transparent:true,opacity:.6})):new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:.11}));
+  o.frustumCulled=false;scene.add(o);return o;
+}
+const rain=cloud(700,true),snow=cloud(900,false);
+const peaks=scene.children.filter(o=>o.geometry&&o.geometry.type==="ConeGeometry");
+function weather(dt){
+  const [skyColor,fogColor,light,fill]=TIMES[save.time],k=Math.min(1,dt*2),foggy=save.fog==="Foggy";
+  sun.intensity+=((inBoat?.07:light)-sun.intensity)*k;
+  hemi.intensity+=((inBoat?.6:fill)-hemi.intensity)*k;
+  scene.fog.color.lerp(new THREE.Color(inBoat?0x100c0a:fogColor),k);
+  scene.fog.near=foggy?6:25;scene.fog.far=foggy?48:105;
+  sky.material.color.set(skyColor);
+  for(const m of peaks)m.material.color.set(0x6f8a93).multiply(sky.material.color);
+  rain.visible=save.weather==="Rain"&&!inBoat;snow.visible=save.weather==="Snow"&&!inBoat;
+  for(const [o,v] of[[rain,22],[snow,2.5]]){
+    o.position.y-=v*dt;const a=o.geometry.attributes.position,step=o===rain?2:1;
+    for(let i=0;i<a.count;i+=step)if(a.getY(i)+o.position.y<0)for(let j=0;j<step;j++)a.setY(i+j,a.getY(i+j)+14);
+    a.needsUpdate=true;
+  }
+}
+/* standing and looking around before the run */
+function standing(){
+  if(!actions.idle){
+    const bone=n=>runner.getObjectByName("mixamorig"+n);
+    for(const n of["LeftArm","RightArm"])if(bone(n))bone(n).rotation.x=1.25;
+    if(bone("Head"))bone("Head").rotation.y=Math.sin(time*.8)*.7;
+  }
+  camera.position.set(Math.sin(time*.25)*1.6,1.9,3.8);camera.lookAt(0,.35,0);
 }
 
 const clock=new THREE.Clock();
@@ -308,16 +398,15 @@ function tick(){
   const dt=Math.min(clock.getDelta(),.05);time+=dt;
   if(mixer)mixer.update(dt);
   water.material.map.offset.y+=dt*.03;flow.offset.y+=dt*1.6;
-  const dark=inBoat?.07:1,k=Math.min(1,dt*2);
-  sun.intensity+=(dark-sun.intensity)*k;
-  scene.fog.color.lerp(new THREE.Color(inBoat?0x100c0a:0xb7c9cc),k);
+  weather(dt);shield=Math.max(0,shield-dt);
   if(playing&&falling){
     falling+=dt*22;runner.position.y-=falling*dt;
     if(runner.position.y<-9)over("You fell!");
   }else if(playing){
     const step=speed*dt;
-    speed=Math.min(23,speed+dt*.25);distance+=step;end+=step;
-    $("score").textContent=Math.floor(distance)+" m";
+    speed=Math.min(17,speed+dt*.12);distance+=step;end+=step;
+    $("score").textContent="❤".repeat(hearts)+"  "+Math.floor(distance-START)+" m";
+    if(distance-START>=goal)over("Level complete!",true);
     runner.position.x+=(lane*2-runner.position.x)*Math.min(1,dt*12);
     let p=0;
     if(state!=="run"){
@@ -334,7 +423,7 @@ function tick(){
       if(u<-1||u>piece.len+1)continue;
       if(piece.type==="river"&&u>=0&&u<piece.len)boating=true;
       if(piece.rope){
-        if(!swinging&&state==="jump"&&u>.3&&u<4.6){swinging=true;pose("hang","jump")}
+        if(!swinging&&state==="jump"&&u>.3&&u<4.6){swinging=true;save.stats.ropes++;pose("hang","jump")}
         if(swinging&&u>=4){
           const s=Math.min(1,(u-4)/11);
           runner.position.y=1.4-Math.sin(s*Math.PI)*.7;
@@ -346,11 +435,13 @@ function tick(){
       for(const b of piece.blocks){
         if(Math.abs(u-b.u)>.55||(b.lane!==null&&b.lane!==here))continue;
         if((b.kind==="log"&&air)||(b.kind==="branch"&&state==="slide"))continue;
-        runner.position.y=0;shake=.4;play("fall",1.6);over("Crash!");
+        if(shield>0)continue;
+        shake=.4;shield=1.5;if(--hearts>0)continue;
+        runner.position.y=0;play("fall",1.6);over("Crash!");break;
       }
     }
     if(boating!==inBoat){
-      inBoat=boating;boat.visible=boating;state="run";timer=0;
+      inBoat=boating;if(boating)save.stats.caves++;boat.visible=boating;state="run";timer=0;
       if(boating)pose("sit","slide");else play("run");
     }
     if(inBoat){
@@ -367,12 +458,13 @@ function tick(){
   const bob=playing&&!falling&&state==="run"?Math.sin(time*speed*.9)*.05:0;
   camera.position.set(runner.position.x*.7+(Math.random()-.5)*shake,3+bob+Math.max(runner.position.y,-2)*.4,4.6);
   camera.lookAt(runner.position.x*.5,1.1+Math.min(0,runner.position.y)*.5,-6);
+  if(home&&mixer)standing();
   renderer.render(scene,camera);
 }
 tick();
 
 /* use your own pose if the file exists, otherwise hold a frame of another move */
-const EXTRA={sit:"Sitting Idle.fbx",hang:"Hanging Idle.fbx"};
+const EXTRA={idle:"Looking Around.fbx",sit:"Sitting Idle.fbx",hang:"Hanging Idle.fbx"};
 function pose(name,backup){
   if(actions[name]){play(name);return}
   play(backup);current.time=current.getClip().duration*.5;current.timeScale=0;
@@ -387,9 +479,10 @@ async function loadExtras(){
     }catch(e){}
   }
 }
-loadRunner().then(async()=>{await loadExtras();
-  $("msg").textContent="Jump the ravines. Find the planks. Arrows or swipe.";
-  $("go").hidden=false;
+loadRunner().then(async()=>{
+  await loadExtras();
+  level=save.level;CAVE=LEVELS[level-1][2];tint();
+  goHome("Forest Run: choose and press Play");
 }).catch(e=>$("msg").textContent=e.message);
 </script>
 </body>
