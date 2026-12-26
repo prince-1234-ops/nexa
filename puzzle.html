@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXA Picture Puzzle</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+body{overflow:hidden;background:radial-gradient(#2a2140,#09070f);height:100dvh;color:#fff;font:700 15px system-ui,sans-serif}
+canvas#game{display:block;width:100%;height:100%;touch-action:none}
+button,label{font:800 14px system-ui;color:#fff;background:#17131f;border:2px solid #e6b84a;border-radius:12px;padding:10px 14px;cursor:pointer}
+button:disabled{opacity:.4}
+#bar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+#home,#win{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;overflow:auto;text-align:center;padding:16px;background:radial-gradient(#2a2140f2,#09070ff7)}
+h1{font:italic 900 clamp(32px,9vw,60px) Impact,sans-serif;color:#e6b84a}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pic{padding:4px;border-color:#444}.pic canvas{display:block;width:120px;height:120px;border-radius:8px}
+.sel{border-color:#e6b84a;box-shadow:0 0 16px #e6b84a}
+#go{background:#e6b84a;color:#111;font-size:20px;padding:14px 48px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="bar" class="hide"><button id="back">Home</button><span id="info"></span><button id="peek">👁️ Hint</button></div>
+<div id="home">
+  <h1>Picture Puzzle</h1>
+  <p>Choose a picture</p>
+  <p id="note"></p>
+  <div class="row" id="pics"></div>
+  <button id="random">🎲 Surprise photo</button>
+  <label>📷 Use my own photo<input type="file" id="file" accept="image/*" hidden></label>
+  <p>Choose a level</p>
+  <div class="row" id="levels"></div>
+  <button id="go">PLAY</button>
+  <a href="games.html" style="color:#e6b84a">Back to games</a>
+</div>
+<div id="win" class="hide">
+  <h1>You did it!</h1><p id="stars" style="font-size:44px"></p><p id="result"></p>
+  <canvas id="done" width="600" height="600" style="width:min(70vw,45vh);border-radius:12px;border:3px solid #e6b84a"></canvas>
+  <div class="row"><button id="again">Play again</button><button id="next">Next level</button><button id="menu">Home</button></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const S = 600, cv = $('game'), g = cv.getContext('2d');
+const LEVELS = [['Medium',4],['Hard',6],['Expert',8],['Master',10]];   // Expert and Master pieces are turned
+let pics = [], picture = 0, level = 0, pieces = [], drag = null, hint = false, playing = false, start = 0, layout, sparks = [], best = {};
+try { best = JSON.parse(localStorage.getItem('nexaPuzzle')) || {}; } catch(e){}
+
+/* ---------- real photographs ---------- */
+const PHOTOS = [1074,1018,1015,1040,1025,1003,1084,1080];   // free photos from picsum.photos
+function loadPhoto(id, slot){
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    c.getContext('2d').drawImage(img,0,0,S,S);
+    pics[slot] = c; if (!playing && $('win').classList.contains('hide')) showHome();
+  };
+  img.onerror = () => { $('note').textContent = 'Some photos did not load. Check your internet.'; };
+  img.src = typeof id === 'string' ? id : `https://picsum.photos/id/${id}/900/900`;
+}
+
+/* ---------- home ---------- */
+function showHome(){
+  playing = false; $('home').classList.remove('hide'); $('win').classList.add('hide'); $('bar').classList.add('hide');
+  $('pics').innerHTML = '';
+  pics.forEach((p,i) => {      // missing photos are skipped
+    const b = document.createElement('button'), t = document.createElement('canvas');
+    t.width = t.height = 240; t.getContext('2d').drawImage(p,0,0,240,240);
+    b.className = 'pic' + (i === picture ? ' sel' : ''); b.appendChild(t);
+    b.onclick = () => { picture = i; showHome(); }; $('pics').appendChild(b);
+  });
+  $('levels').innerHTML = '';
+  LEVELS.forEach(([name,n],i) => {
+    const b = document.createElement('button');
+    b.textContent = `${name} · ${n*n} pieces ${i > 1 ? '🔄 ' : ''}${'⭐'.repeat(best[picture+'-'+i] || 0)}`;
+    b.className = i === level ? 'sel' : ''; b.onclick = () => { level = i; showHome(); }; $('levels').appendChild(b);
+  });
+}
+$('file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const m = Math.min(img.width, img.height);
+    c.getContext('2d').drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0,0,S,S);
+    pics[9] = c; picture = 9; showHome(); URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+};
+
+/* ---------- jigsaw pieces ---------- */
+function edge(x, x1,y1, x2,y2, dir){         // dir: 0 flat, 1 knob out, -1 knob in
+  if (!dir) return x.lineTo(x2,y2);
+  const dx = x2-x1, dy = y2-y1;
+  const p = (t,o) => [x1 + dx*t + dy*o*dir, y1 + dy*t - dx*o*dir];
+  x.lineTo(...p(.37,0));
+  x.bezierCurveTo(...p(.45,.02), ...p(.28,.23), ...p(.5,.23));
+  x.bezierCurveTo(...p(.72,.23), ...p(.55,.02), ...p(.63,0));
+  x.lineTo(x2,y2);
+}
+function makePieces(){
+  const n = LEVELS[level][1], s = S/n, m = s*.3;
+  const H = [], V = [];                       // shared edges, so neighbours fit
+  for (let i=0; i<=n; i++) { H.push(Array.from({length:n}, () => i && i<n ? (Math.random()<.5 ? 1 : -1) : 0)); V.push(Array.from({length:n}, () => i && i<n ? (Math.random()<.5 ? 1 : -1) : 0)); }
+  pieces = [];
+  for (let row=0; row<n; row++) for (let col=0; col<n; col++) {
+    const c = document.createElement('canvas'); c.width = c.height = Math.ceil(s + m*2);
+    const x = c.getContext('2d'), a = m, b = m+s;
+    x.beginPath(); x.moveTo(a,a);
+    edge(x, a,a, b,a, H[row][col]); edge(x, b,a, b,b, V[col+1][row]);
+    edge(x, b,b, a,b, -H[row+1][col]); edge(x, a,b, a,a, -V[col][row]);
+    x.closePath(); x.save(); x.clip(); x.drawImage(pics[picture], m-col*s, m-row*s); x.restore();
+    x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.65)'; x.stroke();
+    pieces.push({img:c, tx:col/n, ty:row/n, x:0, y:0, locked:false, order:Math.random(), rot: level > 1 ? Math.floor(Math.random()*4) : 0});
+  }
+  pieces.sort((a,b) => a.order - b.order);
+}
+function resize(){
+  const d = Math.min(devicePixelRatio, 2), W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = W*d; cv.height = H*d; g.setTransform(d,0,0,d,0,0);
+  const top = 62, wide = W > H;
+  const size = wide ? Math.min(H-top-16, W*.55) : Math.min(W-24, (H-top)*.56);
+  const bx = wide ? 14 : (W-size)/2, by = top;
+  layout = {W, H, size, bx, by, tray: wide ? [bx+size+10, top, W-bx-size-20, H-top-10] : [8, by+size+10, W-16, H-by-size-18]};
+  scatter();
+}
+function scatter(){
+  if (!layout) return;
+  const loose = pieces.filter(p => !p.locked); if (!loose.length) return;
+  const [tx,ty,tw,th] = layout.tray, piece = layout.size/LEVELS[level][1];
+  const cols = Math.max(1, Math.ceil(Math.sqrt(loose.length*tw/th))), rows = Math.ceil(loose.length/cols);
+  loose.forEach((p,i) => {
+    const px = tx + (i%cols + .5)*tw/cols - piece/2, py = ty + (Math.floor(i/cols) + .5)*th/rows - piece/2;
+    p.x = (px - layout.bx)/layout.size; p.y = (py - layout.by)/layout.size;
+  });
+}
+
+/* ---------- sound ---------- */
+let ac;
+function beep(f, t=.15, delay=0){
+  if (!ac) return;
+  const o = ac.createOscillator(), v = ac.createGain(), at = ac.currentTime + delay;
+  o.frequency.value = f; v.gain.setValueAtTime(.15, at); v.gain.exponentialRampToValueAtTime(.001, at+t);
+  o.connect(v); v.connect(ac.destination); o.start(at); o.stop(at+t);
+}
+
+/* ---------- playing ---------- */
+function play(){
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+  makePieces(); $('home').classList.add('hide'); $('win').classList.add('hide'); $('bar').classList.remove('hide');
+  playing = true; hint = false; sparks = []; start = Date.now(); resize();
+}
+function at(e){ const b = cv.getBoundingClientRect(); return [(e.clientX-b.left-layout.bx)/layout.size, (e.clientY-b.top-layout.by)/layout.size]; }
+cv.addEventListener('pointerdown', e => {
+  if (!playing || drag) return;
+  const [x,y] = at(e), s = 1/LEVELS[level][1];
+  for (let i=pieces.length-1; i>=0; i--) {
+    const p = pieces[i];
+    if (!p.locked && x > p.x-s*.15 && x < p.x+s*1.15 && y > p.y-s*.15 && y < p.y+s*1.15) {
+      pieces.splice(i,1); pieces.push(p); drag = {p, sx:e.clientX, sy:e.clientY, moved:false, id:e.pointerId, dx:x-p.x, dy:y-p.y};
+      cv.setPointerCapture(e.pointerId); beep(300,.07); return;
+    }
+  }
+});
+cv.addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { if (Math.hypot(e.clientX-drag.sx, e.clientY-drag.sy) > 8) drag.moved = true; const [x,y] = at(e); drag.p.x = x-drag.dx; drag.p.y = y-drag.dy; } });
+function drop(){
+  if (!drag) return;
+  const p = drag.p, n = LEVELS[level][1], tapped = !drag.moved; drag = null;
+  if (tapped && level > 1) { p.rot = (p.rot+1) % 4; beep(450,.08); }
+  if (!p.rot && Math.hypot(p.x-p.tx, p.y-p.ty) < .3/n) {
+    p.x = p.tx; p.y = p.ty; p.locked = true; beep(660); beep(990,.2,.08);
+    for (let i=0; i<18; i++) sparks.push({x:p.x+.5/n, y:p.y+.5/n, vx:Math.random()-.5, vy:Math.random()-.5, life:.6, color:'#ffd23c'});
+    if (pieces.every(q => q.locked)) win();
+  }
+}
+cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+function win(){
+  playing = false;
+  const n = LEVELS[level][1], sec = Math.round((Date.now()-start)/1000);
+  const stars = sec < n*n*8 ? 3 : sec < n*n*15 ? 2 : 1, key = picture+'-'+level;
+  best[key] = Math.max(best[key] || 0, stars);
+  try { localStorage.setItem('nexaPuzzle', JSON.stringify(best)); } catch(e){}
+  [523,659,784,1047].forEach((f,i) => beep(f,.3,i*.15));
+  $('stars').textContent = '⭐'.repeat(stars); $('result').textContent = `${n*n} pieces in ${sec} seconds`;
+  $('done').getContext('2d').drawImage(pics[picture],0,0);
+  $('next').disabled = level === LEVELS.length-1;
+  setTimeout(() => { $('win').classList.remove('hide'); $('bar').classList.add('hide'); }, 900);
+}
+function frame(){
+  requestAnimationFrame(frame);
+  if (!layout) return;
+  const {W,H,size,bx,by} = layout, n = LEVELS[level][1], s = size/n, k = size/S;
+  g.clearRect(0,0,W,H);
+  if (!pieces.length) return;
+  g.fillStyle = '#0007'; g.fillRect(bx,by,size,size);
+  g.globalAlpha = hint ? .4 : .07; g.drawImage(pics[picture], bx,by,size,size); g.globalAlpha = 1;
+  g.strokeStyle = '#e6b84a'; g.lineWidth = 3; g.strokeRect(bx,by,size,size);
+  const show = p => {
+    const w = p.img.width*k;
+    g.shadowColor = '#000a'; g.shadowBlur = p.locked ? 0 : drag && drag.p === p ? 22 : 7; g.shadowOffsetY = p.locked ? 0 : 4;
+    g.save(); g.translate(bx + p.x*size + s/2, by + p.y*size + s/2); g.rotate(p.rot*Math.PI/2);
+    g.drawImage(p.img, -w/2, -w/2, w, w); g.restore();
+  };
+  pieces.filter(p => p.locked).forEach(show); pieces.filter(p => !p.locked).forEach(show);
+  g.shadowColor = 'transparent';
+  sparks = sparks.filter(q => (q.life -= .016) > 0);
+  for (const q of sparks) { q.x += q.vx*.012; q.y += q.vy*.012; g.fillStyle = q.color; g.fillRect(bx+q.x*size, by+q.y*size, 5, 5); }
+  if (playing) $('info').textContent = `⏱️ ${Math.round((Date.now()-start)/1000)}s · ${pieces.filter(p => p.locked).length}/${n*n}`;
+}
+addEventListener('resize', () => { drag = null; resize(); });
+$('go').onclick = () => { if (pics[picture]) play(); else $('note').textContent = 'Wait for the photo to load, or choose another.'; }; $('again').onclick = play;
+$('next').onclick = () => { level++; play(); };
+$('menu').onclick = $('back').onclick = () => { pieces = []; showHome(); };
+$('peek').onclick = () => hint = !hint;
+PHOTOS.forEach(loadPhoto);
+$('random').onclick = () => { picture = 8; pics[8] = undefined; delete best['8-0']; delete best['8-1']; delete best['8-2']; delete best['8-3'];
+  $('note').textContent = ''; loadPhoto('https://picsum.photos/900/900?r=' + Date.now(), 8); showHome(); };
+showHome(); frame();
+</script>
+</body>
+</html>
