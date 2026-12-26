@@ -90,7 +90,6 @@
     background: rgba(15,23,42,0.62); color: #fff; font-weight: 800; font-size: 11px;
     display: flex; align-items: center; justify-content: center; text-align: center;
     backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0,0,0,0.35);
-    active { transform: scale(0.92); }
   }
   .btn.atk { background: rgba(235, 64, 52, 0.72); }
   .btn.cmb { background: rgba(245, 158, 11, 0.75); }
@@ -316,8 +315,16 @@ function createFighter(baseModel, x, facing, isAI) {
       c.castShadow = true;
       c.receiveShadow = true;
       if (isAI && c.material) {
-        c.material = c.material.clone();
-        c.material.color = new THREE.Color(0xc85a5a);
+        if (Array.isArray(c.material)) {
+          c.material = c.material.map(m => {
+            const copy = m.clone();
+            if (copy.color) copy.color.setHex(0xc85a5a);
+            return copy;
+          });
+        } else {
+          c.material = c.material.clone();
+          if (c.material.color) c.material.color.setHex(0xc85a5a);
+        }
       }
     }
   });
@@ -474,7 +481,7 @@ function checkHit(attacker, defender) {
   if (attacker.timer < hitWindow[0] || attacker.timer > hitWindow[1]) return;
 
   const range = isCombo ? 2.15 : 1.75;
-  if (dist > range || defender.state === "jump" && defender.root.position.y > 0.75) return;
+  if (dist > range || (defender.state === "jump" && defender.root.position.y > 0.75)) return;
 
   attacker.didHit = true;
   const blocked = defender.state === "block";
@@ -676,3 +683,4 @@ loadAll().then(() => {
 </script>
 </body>
 </html>
+```[cite: 1, 2]
