@@ -1,219 +1,305 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>NEXA Arena Fighter</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>NEXA Fight Night</title>
 <style>
-html,body{margin:0;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#12081c;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-canvas{display:block;touch-action:none}
-#top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:10px;font-weight:700;font-size:13px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{overflow:hidden;background:#07060a;color:#fff;font:600 15px system-ui,sans-serif;touch-action:none}
+canvas{display:block}
+#hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:16px}
 .side{flex:1}.side:last-child{text-align:right}
-.bar{height:12px;margin-top:4px;border-radius:6px;background:#0008;overflow:hidden}
-.bar i{display:block;height:100%;width:100%;background:#4fd1ff}
-.side:last-child .bar i{background:#ff5468;margin-left:auto}
-#top a{color:#fff;text-decoration:none}
-#pad{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;touch-action:none}
-button{border:0;border-radius:14px;background:#ffffff26;color:#fff;font-weight:700;font-size:15px;padding:14px 12px;margin:3px;touch-action:none}
-#panel{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);width:min(340px,88vw);padding:16px;border-radius:18px;background:#081624ee;text-align:center}
-#go{padding:12px 50px;font-size:19px;background:#e5364f}
-[hidden]{display:none!important}
+.bar{height:16px;border:2px solid #e6b84a;border-radius:4px;margin-top:4px;overflow:hidden;background:#300}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(#ffe08a,#c98f1b);transition:width .2s}
+.side:last-child i{margin-left:auto}
+#back{position:fixed;top:calc(64px + env(safe-area-inset-top));left:10px;color:#e6b84a;text-decoration:none}
+#screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#000a;text-align:center;padding:20px;z-index:2}
+h1{font:italic 900 clamp(36px,9vw,72px) Impact,sans-serif;color:#e6b84a}
+#go{font:800 20px system-ui;padding:14px 44px;border:0;border-radius:8px;background:#e6b84a;color:#111}
+#go:disabled{opacity:.5}
+#msg{position:fixed;top:30%;width:100%;text-align:center;font:italic 900 clamp(32px,8vw,64px) Impact,sans-serif;color:#ffe08a;text-shadow:0 4px 12px #000;pointer-events:none}
+.pad{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px}
+.pad button{width:clamp(56px,17vw,76px);aspect-ratio:1;border-radius:50%;border:2px solid #e6b84a;background:#000a;color:#fff;font:800 13px system-ui;touch-action:none}
+.pad button:active{background:#e6b84a;color:#111}
+#move{left:10px}#act{right:10px}
+@media(max-width:520px){#act{flex-direction:column}}
 </style>
 </head>
 <body>
-<div id="top">
-  <div class="side">YOU <span id="w1"></span><div class="bar"><i id="h1"></i></div></div>
-  <a href="games.html">✕</a>
-  <div class="side"><span id="w2"></span> RIVAL<div class="bar"><i id="h2"></i></div></div>
+<div id="hud">
+  <div class="side">You <span id="w0"></span><div class="bar"><i id="h0"></i></div></div>
+  <div class="side">Vampire <span id="w1"></span><div class="bar"><i id="h1"></i></div></div>
 </div>
-<div id="panel"><p id="msg">Loading fighters…</p><button id="go" hidden>Fight</button></div>
-<div id="pad">
-  <div><button data-a="back">◀</button><button data-a="forward">▶</button></div>
-  <div><button data-a="block">Block</button><button data-a="punch">Punch</button><button data-a="combo">Combo</button></div>
+<a id="back" href="games.html">Back to games</a>
+<div id="msg"></div>
+<div class="pad" id="move"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+<div class="pad" id="act"><button data-k="block">Block</button><button data-k="punch">Punch</button><button data-k="kick">Kick</button></div>
+<div id="screen">
+  <h1>Fight Night</h1>
+  <p id="info">Loading fighters…</p>
+  <p>Keys: A and D to move, J punch, K kick, L block.<br>Win 2 rounds to win the match.</p>
+  <button id="go" disabled>Start fight</button>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/fflate.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/FBXLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fflate@0.6.9/umd/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/curves/NURBSCurve.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
 <script>
-const FILES={body:"Fast Run (1).fbx",block:"Body Block (1).fbx",punch:"Punch To Elbow Combo.fbx",combo:"Fist Fight A.fbx"};
-/* attack: how long it lasts, moments it lands, damage per hit */
-const MOVES={punch:{time:1,hits:[.4],damage:8},combo:{time:2,hits:[.3,.55,.8],damage:6}};
-const $=id=>document.getElementById(id);
+const DIR = 'fight/';
+const ANIMS = {
+  idle:'Fighting Idle (1).fbx', walk:'Walking.fbx', punch:'Punching Bag.fbx', kick:'Mma Kick.fbx',
+  block:'Body Block (2).fbx', hit:'Standing React Large From Front.fbx', ko:'Knocked Out.fbx', win:'Victory.fbx'
+};
+const PEOPLE = ['Erika Archer.fbx', 'Vampire A Lusth.fbx'];
+const SOUNDS = {
+  punch:'dragon-studio-hard-punch-sfx-515251.mp3',
+  kick:'khoamthanh-kick-bright-medium-504170.mp3',
+  crowd:'storegraphic-crowd-cheers-314919.mp3'
+};
+const $ = id => document.getElementById(id);
+const audio = {};
+for (const k in SOUNDS) audio[k] = new Audio(DIR + SOUNDS[k]);
+function sound(k){ audio[k].currentTime = 0; audio[k].play().catch(()=>{}); }
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.outputEncoding=THREE.sRGBEncoding;
-document.body.appendChild(renderer.domElement);
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x1a0b26);
-scene.fog=new THREE.Fog(0x1a0b26,10,30);
-const camera=new THREE.PerspectiveCamera(45,1,.1,100);
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-addEventListener("resize",resize);resize();
-scene.add(new THREE.HemisphereLight(0xffe8ff,0x221133,.9));
-for(const [color,x] of[[0x4fd1ff,-6],[0xff5468,6]]){const l=new THREE.DirectionalLight(color,.7);l.position.set(x,5,2);scene.add(l)}
-const front=new THREE.DirectionalLight(0xffffff,.6);front.position.set(0,4,8);scene.add(front);
-function add(geo,material,x,y,z){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);scene.add(m);return m}
-const lam=c=>new THREE.MeshLambertMaterial({color:c}),neon=c=>new THREE.MeshBasicMaterial({color:c});
-add(new THREE.CylinderGeometry(5.2,5.6,.5,40),lam(0x3b2a4a),0,-.25,0);
-add(new THREE.TorusGeometry(5,.05,8,60),neon(0xff3d8b),0,.02,0).rotation.x=Math.PI/2;
-for(let i=0;i<16;i++){
-  const a=Math.PI+i*Math.PI/15,x=Math.cos(a)*8,z=Math.sin(a)*8;
-  add(new THREE.BoxGeometry(.35,5,.35),lam(0x2a1b3d),x,2.5,z);
-  add(new THREE.SphereGeometry(.18),neon(i%2?0x4fd1ff:0xffb02e),x,5.2,z);
+/* ---------- arena ---------- */
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x07060a);
+scene.fog = new THREE.Fog(0x07060a, 12, 30);
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+function resize(){
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
 }
-for(let i=0;i<220;i++){
-  const a=Math.PI+Math.random()*Math.PI,r=9+Math.random()*4;
-  add(new THREE.SphereGeometry(.22,6,6),lam(Math.random()*0x777777+0x222233),Math.cos(a)*r,.6+(r-9)*.6,Math.sin(a)*r);
+addEventListener('resize', resize); resize();
+scene.add(new THREE.HemisphereLight(0xfff2d8, 0x221a30, .9));
+const sun = new THREE.DirectionalLight(0xffffff, .9); sun.position.set(2,6,5); scene.add(sun);
+
+function box(w,h,d,color,x,y,z){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), new THREE.MeshStandardMaterial({color}));
+  m.position.set(x,y,z); scene.add(m); return m;
+}
+box(9,.3,6, 0xd9cfb8, 0,-.15,0);              // ring floor
+box(9.4,.7,6.4, 0x14101c, 0,-.66,0);          // ring base
+box(9.42,.1,6.42, 0xe6b84a, 0,-.36,0);        // gold edge
+for (const x of [-4.4,4.4]) for (const z of [-2.9,2.9]) box(.18,1.6,.18,0xe6b84a,x,.8,z);
+for (const y of [.55,.95,1.35]) {
+  box(8.8,.05,.05,0xc22d2d,0,y,-2.9);
+  for (const x of [-4.4,4.4]) box(.05,.05,5.8,0xc22d2d,x,y,0);
+}
+const crowd = [];
+const head = new THREE.SphereGeometry(.22,8,8), body = new THREE.CylinderGeometry(.2,.32,.7,8);
+for (let row=0; row<4; row++) for (let i=0; i<28; i++) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({color:new THREE.Color().setHSL(Math.random(),.4,.25)});
+  const h = new THREE.Mesh(head,mat); h.position.y = .55;
+  g.add(new THREE.Mesh(body,mat), h);
+  g.userData = {y: row*.6 - .3, p: Math.random()*6};
+  g.position.set((i-13.5)*.7 + Math.random()*.2, g.userData.y, -4.8 - row*1.1);
+  scene.add(g); crowd.push(g);
 }
 
-const fighters=[];
-let playing=false,round=1,wins=[0,0];
-function play(f,name,time,hold){
-  const a=f.actions[name];
-  if(f.current&&f.current!==a)f.current.fadeOut(.12);
-  a.reset();a.paused=false;
-  a.timeScale=name==="punch"?a.getClip().duration/time:1;
-  a.fadeIn(.12).play();f.current=a;
-  if(hold!==undefined){a.time=a.getClip().duration*hold;a.timeScale=0}
-}
-/* guard stance while standing, small steps while moving */
-const stand=f=>{f.move=null;play(f,"block",1,0)};
-function attack(f,name){
-  if(!playing||f.move||f.hp<=0)return;
-  f.move=name;f.t=0;f.landed=0;f.blocking=false;play(f,name,MOVES[name].time);
-}
-function block(f,on){
-  if(!playing||f.hp<=0||(on&&f.move))return;
-  if(on){f.blocking=true;play(f,"block",1,.45)}
-  else if(f.blocking){f.blocking=false;stand(f)}
+/* ---------- fighters ---------- */
+const clean = n => n.replace(/mixamorig\d*:?/g, '');
+const loader = new THREE.FBXLoader();
+let loaded = 0;
+const total = Object.keys(ANIMS).length + PEOPLE.length;
+function load(file){
+  return new Promise((ok, no) => loader.load(DIR + encodeURIComponent(file), obj => {
+    $('info').textContent = `Loading fighters… ${++loaded} of ${total}`; ok(obj);
+  }, undefined, () => no(new Error(file))));
 }
 
-async function load(){
-  let folder=null;
-  for(const d of["game/","Game/","models/",""]){
-    try{if((await fetch(d+encodeURIComponent(FILES.body),{method:"HEAD"})).ok){folder=d;break}}catch(e){}
+function makeFighter(model, clips){
+  model.traverse(o => { if (o.isBone) o.name = clean(o.name); if (o.isMesh) o.frustumCulled = false; });
+  const size = new THREE.Box3().setFromObject(model);
+  model.scale.multiplyScalar(1.8 / (size.max.y - size.min.y));
+  const holder = new THREE.Group(); holder.add(model); scene.add(holder);
+  const hips = model.getObjectByName('Hips');
+  const rest = hips.position.clone();
+  const ref = clips.idle.tracks.find(t => clean(t.name) === 'Hips.position').values[1];
+  const mixer = new THREE.AnimationMixer(model), actions = {};
+  for (const key in clips) {
+    const tracks = [];
+    for (const src of clips[key].tracks) {
+      const t = src.clone(); t.name = clean(t.name);
+      if (t.name.endsWith('.quaternion')) tracks.push(t);
+      else if (t.name === 'Hips.position') {
+        // keep the up and down movement, stay on the spot, fit this body's height
+        for (let i=0; i<t.values.length; i+=3) {
+          t.values[i] = rest.x; t.values[i+1] *= rest.y / ref; t.values[i+2] = rest.z;
+        }
+        tracks.push(t);
+      }
+    }
+    actions[key] = mixer.clipAction(new THREE.AnimationClip(key, clips[key].duration, tracks));
   }
-  if(folder===null)throw new Error("Cannot find "+FILES.body+" in the game folder");
-  const loaded={},clips={},loader=new THREE.FBXLoader();
-  for(const key in FILES){
-    $("msg").textContent="Loading "+FILES[key]+"…";
-    try{loaded[key]=await loader.loadAsync(folder+encodeURIComponent(FILES[key]))}
-    catch(e){throw new Error("Could not load "+folder+FILES[key])}
-    const clip=loaded[key].animations[0];
-    for(const t of clip.tracks)if(/Hips\.position$/.test(t.name))
-      for(let i=0;i<t.values.length;i+=3){t.values[i]=t.values[0];t.values[i+2]=t.values[2]}
-    clips[key]=clip;
+  return {holder, mixer, actions, current:null, state:'idle', time:0, hp:100, wins:0};
+}
+
+function play(f, name, once, seconds, restart){
+  const a = f.actions[name];
+  if (f.current === a && !restart) return;
+  const old = f.current;
+  a.reset();
+  a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat);
+  a.clampWhenFinished = once;
+  a.timeScale = seconds ? a.getClip().duration / seconds : 1;
+  if (old && old !== a) old.fadeOut(.12);
+  a.fadeIn(.12).play();
+  f.current = a;
+}
+
+/* ---------- rules ---------- */
+const MOVES = { punch:{time:.7, at:.3, dmg:8, reach:1.35}, kick:{time:1, at:.5, dmg:14, reach:1.6} };
+let P, E, running = false, think = 0, aiMove = 0, aiBlock = 0;
+const keys = {};
+
+function attack(f, type){
+  f.state = type; f.time = 0; f.landed = false;
+  play(f, type, true, MOVES[type].time, true);
+}
+function strike(f, foe){
+  const m = MOVES[f.state];
+  f.landed = true;
+  if (Math.abs(f.holder.position.x - foe.holder.position.x) > m.reach) return;
+  sound(f.state);
+  if (foe.state === 'block') { foe.hp -= 1; }
+  else {
+    foe.hp -= m.dmg; foe.state = 'hit'; foe.time = 0;
+    play(foe, 'hit', true, .6, true);
   }
-  const source=loaded.body;
-  const size=new THREE.Box3().setFromObject(source).getSize(new THREE.Vector3());
-  source.scale.multiplyScalar(1.8/size.y);
-  const rival=THREE.SkeletonUtils.clone(source);
-  [source,rival].forEach((model,i)=>{
-    model.traverse(c=>{if(c.isMesh){c.frustumCulled=false;if(i){c.material=[].concat(c.material).map(m=>{const n=m.clone();n.color.multiply(new THREE.Color(0xff7070));return n});if(c.material.length===1)c.material=c.material[0]}}});
-    const root=new THREE.Group(),tilt=new THREE.Group();tilt.add(model);root.add(tilt);scene.add(root);
-    model.rotation.y=0;root.rotation.y=i?-Math.PI/2:Math.PI/2;
-    const f={root,tilt,mixer:new THREE.AnimationMixer(model),actions:{}};
-    for(const key in clips)f.actions[key]=f.mixer.clipAction(clips[key]);
-    fighters.push(f);
-  });
-  reset();
+  foe.hp = Math.max(0, foe.hp);
+  bars();
+  if (!foe.hp) endRound(f, foe);
 }
 function bars(){
-  fighters.forEach((f,i)=>{$("h"+(i+1)).style.width=Math.max(0,f.hp)+"%";$("w"+(i+1)).textContent="★".repeat(wins[i])});
+  $('h0').style.width = P.hp + '%'; $('h1').style.width = E.hp + '%';
+  $('w0').textContent = '★'.repeat(P.wins); $('w1').textContent = '★'.repeat(E.wins);
 }
-function reset(){
-  fighters.forEach((f,i)=>{f.hp=100;f.blocking=false;f.think=1;f.root.position.x=i?1.4:-1.4;f.tilt.rotation.x=0;f.mixer.stopAllAction();f.current=null;stand(f)});
-  bars();
+function newRound(){
+  for (const [f,x,r] of [[P,-1.6,Math.PI/2],[E,1.6,-Math.PI/2]]) {
+    f.hp = 100; f.state = 'idle'; f.holder.position.x = x; f.holder.rotation.y = r;
+    play(f, 'idle', false, 0, true);
+  }
+  bars(); $('msg').textContent = 'Fight!'; sound('crowd');
+  running = true;
+  setTimeout(() => { if (running) $('msg').textContent = ''; }, 900);
 }
-function finish(winner){
-  playing=false;wins[winner]++;bars();
-  const match=wins[winner]===2;
-  $("msg").textContent=(winner?"The rival wins ":"You win ")+(match?"the match!":"round "+round);
-  $("go").textContent=match?"New match":"Next round";
-  setTimeout(()=>$("panel").hidden=false,1500);
+function endRound(winner, loser){
+  running = false; winner.wins++; bars(); sound('crowd');
+  loser.state = 'ko'; play(loser, 'ko', true);
+  winner.state = 'win'; play(winner, 'win');
+  const won = winner === P;
+  $('msg').textContent = won ? 'You win the round' : 'Knocked out';
+  setTimeout(() => {
+    if (winner.wins < 2) return newRound();
+    $('msg').textContent = '';
+    $('info').textContent = won ? 'You won the match!' : 'The vampire won the match.';
+    $('go').textContent = 'Fight again';
+    $('screen').style.display = 'flex';
+  }, 3500);
 }
-$("go").onclick=()=>{
-  if(wins.includes(2)){wins=[0,0];round=1}else if(wins[0]+wins[1])round++;
-  reset();$("panel").hidden=true;playing=true;
+
+function update(f, foe, dir, wantsBlock, dt){
+  f.time += dt;
+  const m = MOVES[f.state];
+  if (m) {
+    if (!f.landed && f.time >= m.at) strike(f, foe);
+    if (f.time < m.time) return;
+  } else if (f.state === 'hit' && f.time < .6) return;
+  if (!running) return;
+  if (wantsBlock) { f.state = 'block'; play(f, 'block', true, .5); }
+  else if (dir) {
+    f.state = 'walk'; play(f, 'walk');
+    const facing = Math.sign(foe.holder.position.x - f.holder.position.x);
+    f.actions.walk.timeScale = dir === facing ? 1 : -1;
+    let x = THREE.MathUtils.clamp(f.holder.position.x + dir*1.8*dt, -3.9, 3.9);
+    const fx = foe.holder.position.x;
+    if (facing > 0) x = Math.min(x, fx - .85); else x = Math.max(x, fx + .85);
+    f.holder.position.x = x;
+  } else { f.state = 'idle'; play(f, 'idle'); }
+}
+
+function enemyBrain(dt){
+  think -= dt; aiBlock -= dt;
+  const gap = E.holder.position.x - P.holder.position.x;
+  if (think > 0) return;
+  think = .3 + Math.random()*.3;
+  aiMove = 0;
+  if (MOVES[P.state] && Math.random() < .3) aiBlock = .7;
+  else if (gap > 1.3) aiMove = -1;
+  else if (['idle','walk','block'].includes(E.state)) {
+    const r = Math.random();
+    if (r < .4) attack(E, 'punch'); else if (r < .6) attack(E, 'kick'); else if (r < .75) aiMove = 1;
+  }
+}
+
+/* ---------- controls ---------- */
+function press(k, down){
+  keys[k] = down;
+  if (down && running && MOVES[k] && ['idle','walk','block'].includes(P.state)) attack(P, k);
+}
+const MAP = {a:'left', arrowleft:'left', d:'right', arrowright:'right', j:'punch', k:'kick', l:'block'};
+addEventListener('keydown', e => { const k = MAP[e.key.toLowerCase()]; if (k && !e.repeat) press(k, true); });
+addEventListener('keyup', e => { const k = MAP[e.key.toLowerCase()]; if (k) press(k, false); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+document.querySelectorAll('.pad button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); press(b.dataset.k, true); });
+  for (const ev of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(ev, () => press(b.dataset.k, false));
+});
+$('go').onclick = () => {
+  for (const k in audio) { const a = audio[k]; a.muted = true; a.play().then(() => { a.pause(); a.muted = false; }).catch(() => { a.muted = false; }); }
+  $('screen').style.display = 'none';
+  P.wins = E.wins = 0;
+  setTimeout(newRound, 200);
 };
 
-/* controls */
-const held={};
-function press(a){
-  held[a]=true;
-  if(!fighters.length)return;
-  if(a==="punch"||a==="combo")attack(fighters[0],a);
-  if(a==="block")block(fighters[0],true);
-}
-function release(a){held[a]=false;if(a==="block"&&fighters.length)block(fighters[0],false)}
-for(const b of document.querySelectorAll("[data-a]")){
-  b.onpointerdown=e=>{e.preventDefault();press(b.dataset.a)};
-  for(const n of["onpointerup","onpointercancel","onpointerleave"])b[n]=()=>release(b.dataset.a);
-  b.oncontextmenu=e=>e.preventDefault();
-}
-const KEYS={ArrowLeft:"back",ArrowRight:"forward",j:"punch",k:"combo",l:"block"};
-addEventListener("keydown",e=>{const a=KEYS[e.key];if(a&&!e.repeat){e.preventDefault();press(a)}});
-addEventListener("keyup",e=>{const a=KEYS[e.key];if(a)release(a)});
-
-function rival(f,you,gap,dt){
-  if(f.move)return;
-  f.think-=dt;
-  if(gap>1.3){if(!f.blocking)f.root.position.x-=dt*(1+round*.2)}
-  if(f.think>0)return;
-  block(f,false);
-  f.think=Math.max(.45,1.3-round*.2)*(.6+Math.random());
-  if(you.move&&gap<1.6&&Math.random()<.2+round*.1)block(f,true);
-  else if(gap<1.5)attack(f,Math.random()<.25?"combo":"punch");
-}
-
-const clock=new THREE.Clock();
-function tick(){
-  requestAnimationFrame(tick);
-  const dt=Math.min(clock.getDelta(),.05);
-  if(fighters.length){
-    const [you,foe]=fighters;
-    if(playing){
-      if(!you.move&&!you.blocking){
-        const dir=(held.forward?1:0)-(held.back?1:0);
-        you.root.position.x+=dir*dt*2.2;
-      }
-      rival(foe,you,foe.root.position.x-you.root.position.x,dt);
-      you.root.position.x=Math.max(-4,Math.min(you.root.position.x,foe.root.position.x-.9));
-      foe.root.position.x=Math.min(4,Math.max(foe.root.position.x,you.root.position.x+.9));
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+function frame(){
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  let mid = 0, gap = 3;
+  if (P && E) {
+    if (running) {
+      enemyBrain(dt);
+      update(P, E, (keys.right?1:0) - (keys.left?1:0), keys.block, dt);
+      if (running) update(E, P, aiMove, aiBlock > 0, dt);
     }
-    fighters.forEach((f,i)=>{
-      const other=fighters[1-i];
-      f.mixer.update(dt);
-      if(f.hp<=0){f.tilt.rotation.x=Math.max(-1.5,f.tilt.rotation.x-dt*3);return}
-      if(!f.move)return;
-      const m=MOVES[f.move];f.t+=dt;
-      if(playing&&f.landed<m.hits.length&&f.t>=m.time*m.hits[f.landed]){
-        f.landed++;
-        if(Math.abs(other.root.position.x-f.root.position.x)<1.6){
-          other.hp-=other.blocking?1:m.damage;
-          other.root.position.x+=(i?-1:1)*(other.blocking?.05:.18);
-          bars();
-          if(other.hp<=0)finish(i);
-        }
-      }
-      if(f.t>=m.time)stand(f);
-    });
-    /* keep both fighters in view, also on upright phones */
-    const middle=(you.root.position.x+foe.root.position.x)/2,wide=Math.abs(foe.root.position.x-you.root.position.x)+2;
-    const far=Math.max(5,wide/(2*Math.tan(Math.PI/8)*camera.aspect));
-    camera.position.set(middle,1.7,far);camera.lookAt(middle,.9,0);
+    P.mixer.update(dt); E.mixer.update(dt);
+    mid = (P.holder.position.x + E.holder.position.x) / 2;
+    gap = Math.abs(P.holder.position.x - E.holder.position.x);
   }
-  renderer.render(scene,camera);
+  for (const c of crowd) c.position.y = c.userData.y + Math.max(0, Math.sin(t*4 + c.userData.p)) * .08;
+  const dist = Math.max(5, (gap + 1.8) / (.83 * camera.aspect));
+  camera.position.set(mid, 1.8, dist);
+  camera.lookAt(mid, .95, 0);
+  renderer.render(scene, camera);
 }
-tick();
-load().then(()=>{
-  $("msg").textContent="Best of 3. Keys: arrows move, J punch, K combo, L block.";
-  $("go").hidden=false;
-}).catch(e=>$("msg").textContent=e.message);
+frame();
+
+Promise.all([...PEOPLE.map(load), ...Object.values(ANIMS).map(load)]).then(files => {
+  const clips = {};
+  Object.keys(ANIMS).forEach((k,i) => clips[k] = files[i+2].animations[0]);
+  P = makeFighter(files[0], clips);
+  E = makeFighter(files[1], clips);
+  P.holder.position.x = -1.6; P.holder.rotation.y = Math.PI/2;
+  E.holder.position.x = 1.6;  E.holder.rotation.y = -Math.PI/2;
+  play(P,'idle'); play(E,'idle');
+  $('info').textContent = 'Erika against the Vampire';
+  $('go').disabled = false;
+}).catch(err => {
+  console.error(err);
+  $('info').textContent = 'Could not load: ' + err.message;
+});
 </script>
 </body>
 </html>
