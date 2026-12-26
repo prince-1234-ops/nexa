@@ -1,153 +1,296 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#000000">
-    <title>NEXA — Camera</title>
-    <link rel="icon" type="image/jpeg" href="images/nexa.jpeg">
-    <link rel="icon" type="image/jpeg" href="images/hub.jpg">
-
-    <link rel="stylesheet" href="camera.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>NEXA Camera</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{background:#000;color:#fff;font:700 13px system-ui,sans-serif;height:100dvh;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;touch-action:none}
+button,label{font:700 12px system-ui;color:#fff;background:#0009;border:1px solid #ffffff55;border-radius:22px;padding:9px 12px;cursor:pointer;white-space:nowrap}
+#top{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+#sound{border-color:#e6b84a;max-width:55%;overflow:hidden;text-overflow:ellipsis}
+#side{position:fixed;right:8px;top:calc(60px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}
+#bottom{position:fixed;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}
+.strip{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:2px 10px}
+.strip button.sel{background:#e6b84a;color:#111}
+#fx button{width:54px;height:54px;border-radius:50%;font-size:25px;padding:0;flex:none}
+#shoot{width:76px;height:76px;border-radius:50%;border:6px solid #fff;background:#ff2d55}
+#shoot.on{border-radius:22px;border-color:#e6b84a}
+.row{display:flex;gap:14px;align-items:center}
+#time{position:fixed;top:calc(58px + env(safe-area-inset-top));left:12px;font-size:18px;text-shadow:0 1px 4px #000}
+#count{position:fixed;top:35%;width:100%;text-align:center;font-size:110px;pointer-events:none}
+.sheet{position:fixed;inset:0;background:#08060cf5;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:20px;overflow:auto;text-align:center;z-index:3}
+.sheet video,.sheet img{max-width:100%;max-height:65vh;border-radius:16px}
+.hide{display:none!important}
+</style>
 </head>
-
 <body>
-
-<div class="cam" id="cam">
-
-    <canvas id="camCanvas" width="720" height="1280"></canvas>
-
-    <video id="camVideo" playsinline muted></video>
-
-
-    <!-- top: progress + close + sound -->
-
-    <div class="cam-top">
-
-        <div class="cam-progress" id="camProgress"></div>
-
-        <div class="cam-top-row">
-
-            <button type="button" class="cam-round" id="camClose" aria-label="Close camera">✕</button>
-
-            <div class="cam-sound" id="camSound" hidden>
-                <span class="cam-sound-icon">♪</span>
-                <span class="cam-sound-text" id="camSoundText">Original sound</span>
-            </div>
-
-            <span class="cam-time" id="camTime">00:00</span>
-
-        </div>
-
-    </div>
-
-
-    <!-- right tools -->
-
-    <div class="cam-tools">
-
-        <button type="button" class="cam-tool" id="camFlip">
-            <span>🔄</span><small>Flip</small>
-        </button>
-
-        <button type="button" class="cam-tool" id="camEffectsButton">
-            <span>🐶</span><small>Effects</small>
-        </button>
-
-        <button type="button" class="cam-tool" id="camFiltersButton">
-            <span>🎨</span><small>Filters</small>
-        </button>
-
-    </div>
-
-
-    <!-- effects / filters tray -->
-
-    <div class="cam-tray" id="camTray" hidden>
-        <div class="cam-tray-title" id="camTrayTitle">Effects</div>
-        <div class="cam-tray-row" id="camTrayRow"></div>
-    </div>
-
-
-    <!-- bottom controls -->
-
-    <div class="cam-bottom">
-
-        <button type="button" class="cam-side" id="camUndo" disabled>
-            <span>↶</span><small>Undo clip</small>
-        </button>
-
-        <button type="button" class="cam-record" id="camRecord" aria-label="Record">
-            <span></span>
-        </button>
-
-        <button type="button" class="cam-side cam-next" id="camNext" disabled>
-            <span>✓</span><small>Next</small>
-        </button>
-
-        <button type="button" class="cam-restart" id="camRestart" disabled>⟲ Restart</button>
-
-    </div>
-
-
-    <!-- messages (permissions, loading effects) -->
-
-    <div class="cam-message" id="camMessage" hidden>
-        <div>
-            <h2 id="camMessageTitle">Starting camera…</h2>
-            <p id="camMessageText">Please allow camera and microphone access.</p>
-            <button type="button" class="cam-primary" id="camRetry" hidden>Try again</button>
-        </div>
-    </div>
-
-    <div class="cam-toast" id="camToast"></div>
-
+<canvas id="view"></canvas>
+<div id="top"><button id="back">✕</button><button id="sound">🎵 Add sound</button><button id="flip">🔄</button></div>
+<div id="time"></div><div id="count"></div>
+<div id="side">
+  <button id="timer">⏱️ Off</button><button id="mic">🎤 On</button><button id="text">Aa Text</button><button id="sticker">😀 Sticker</button><button id="photo">📸 Photo</button>
+</div>
+<div id="bottom">
+  <div class="strip" id="looks"></div>
+  <div class="strip" id="fx"></div>
+  <div class="row"><button id="clear">Clear</button><button id="shoot" aria-label="Record"></button><button id="done">Done ✓</button></div>
+</div>
+<div id="start" class="sheet">
+  <h1>NEXA Camera</h1>
+  <p id="info">Filters, face masks, songs and video.</p>
+  <button id="open" style="background:#e6b84a;color:#111;font-size:18px;padding:14px 34px">Open camera</button>
+</div>
+<div id="songs" class="sheet hide">
+  <h2>Choose a sound</h2>
+  <div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
+  <label>📁 Sound from my phone<input type="file" id="file" accept="audio/*" hidden></label>
+  <button id="closeSongs">Close</button>
+</div>
+<div id="preview" class="sheet hide">
+  <div id="media"></div>
+  <div class="row"><button id="retake">Retake</button><button id="save">⬇️ Save</button><button id="share">📤 Share</button></div>
 </div>
 
+<script type="module">
+const $ = id => document.getElementById(id);
+const view = $('view'), g = view.getContext('2d'), video = document.createElement('video');
+video.playsInline = true; video.muted = true;
+let stream, facing = 'user', face = null, tracker = null, fx = 'none', look = 'Normal', wait = 0;
+let ac, out, micGain, micSource, micOn = true, song = null, rec, chunks = [], blob, seconds = 0, notes = [];
+const player = new Audio(); player.crossOrigin = 'anonymous'; player.loop = true;
 
-<!-- review + post -->
+/* ---------- filters ---------- */
+const FX = {none:'🚫', glasses:'🕶️', goggles:'🥽', beard:'🧔', mustache:'🥸', crown:'👑', hat:'🎩', hair:'💇', mask:'🎭', dog:'🐶', love:'😍', hero:'🦸', suit:'🤵'};
+const LOOKS = {Normal:[], 'B&W':[['saturation','#000']], Vintage:[['saturation','#000'],['multiply','#e8c590']],
+  Warm:[['soft-light','#ff8a2a']], Cool:[['soft-light','#2a8cff']], Pink:[['soft-light','#ff4fa8']], Night:[['multiply','#5566bb']], Glow:[['screen','#3a2a18']]};
+function strip(el, items, pickItem, label){
+  Object.keys(items).forEach((k,i) => {
+    const b = document.createElement('button'); b.textContent = label(k); if (!i) b.className = 'sel';
+    b.onclick = () => { el.querySelector('.sel').classList.remove('sel'); b.classList.add('sel'); pickItem(k); };
+    el.appendChild(b);
+  });
+}
+strip($('fx'), FX, k => fx = k, k => FX[k]);
+strip($('looks'), LOOKS, k => look = k, k => k);
+const beardImage = new Image(); beardImage.src = 'camera/beard.png';   // used if you uploaded it
 
-<div class="cam-review" id="camReview" hidden>
+function shape(color, path){
+  g.fillStyle = color; g.beginPath(); path.forEach((p,i) => i ? (p.length > 2 ? g.quadraticCurveTo(...p) : g.lineTo(...p)) : g.moveTo(...p)); g.closePath(); g.fill();
+}
+function oval(x,y,rx,ry,color){ g.fillStyle = color; g.beginPath(); g.ellipse(x,y,rx,ry,0,0,7); g.fill(); }
+function drawFace(){
+  if (!face || fx === 'none') return;
+  const P = i => { const p = face[i]; return [(facing === 'user' ? 1-p.x : p.x)*view.width, p.y*view.height]; };
+  let [a,b] = [P(33), P(263)]; if (a[0] > b[0]) [a,b] = [b,a];
+  const angle = Math.atan2(b[1]-a[1], b[0]-a[0]), L = P(234), R = P(454), W = Math.hypot(R[0]-L[0], R[1]-L[1]);
+  // draw at a face point; 1 unit = the width of the face
+  const at = (pt, draw) => { g.save(); g.translate(...pt); g.rotate(angle); g.scale(W,W); draw(); g.restore(); };
+  const eyes = [(a[0]+b[0])/2, (a[1]+b[1])/2], top = P(10), chin = P(152), nose = P(1), lip = P(0);
+  if (fx === 'glasses' || fx === 'goggles') at(eyes, () => {
+    const gog = fx === 'goggles';
+    if (gog) { g.fillStyle = '#222'; g.fillRect(-.56,-.04,1.12,.08); }
+    for (const x of [-.22,.22]) {
+      const shine = g.createLinearGradient(x-.18,-.12,x+.18,.12);
+      shine.addColorStop(0, gog ? '#ffd23ccc' : '#111'); shine.addColorStop(.5, gog ? '#ff4f9acc' : '#555'); shine.addColorStop(1, gog ? '#22c8ffcc' : '#050505');
+      g.lineWidth = gog ? .05 : .025; g.strokeStyle = gog ? '#eee' : '#d9ad45';
+      g.beginPath(); g.roundRect ? g.roundRect(x-.2,-.11,.4, gog ? .24 : .2, .08) : g.rect(x-.2,-.11,.4,.2); g.fillStyle = shine; g.fill(); g.stroke();
+    }
+    g.fillStyle = '#d9ad45'; g.fillRect(-.04,-.06,.08,.025);
+  });
+  if (fx === 'beard') at(lip, () => {
+    const h = Math.hypot(chin[0]-lip[0], chin[1]-lip[1])/W;
+    if (beardImage.naturalWidth) return g.drawImage(beardImage, -.45, -.08, .9, h+.3);
+    shape('#2a190ff2', [[-.44,-.12], [-.45,h*.9,-.22,h+.14], [0,h+.34,.22,h+.14], [.45,h*.9,.44,-.12], [.3,.1,.16,.07], [0,.2,-.16,.07], [-.3,.1,-.44,-.12]]);
+    g.strokeStyle = '#6b4a30'; g.lineWidth = .006;
+    for (let i=0; i<70; i++) { const x = Math.sin(i*7.3)*.34, y = .14 + (i%10)/10*(h+.04); g.beginPath(); g.moveTo(x,y); g.lineTo(x*1.04,y+.07); g.stroke(); }
+  });
+  if (fx === 'mustache' || fx === 'beard') at(lip, () => shape('#21130a', [[0,-.07], [.2,-.12,.3,.04], [.2,.01,0,.0], [-.2,.01,-.3,.04], [-.2,-.12,0,-.07]]));
+  if (fx === 'crown') at(top, () => {
+    const gold = g.createLinearGradient(0,-.6,0,0); gold.addColorStop(0,'#fff3a0'); gold.addColorStop(1,'#c58a12');
+    shape(gold, [[-.45,0],[-.5,-.45],[-.24,-.22],[0,-.6],[.24,-.22],[.5,-.45],[.45,0]]);
+    for (const [x,y,c] of [[-.25,-.09,'#e0245e'],[0,-.12,'#1d9bf0'],[.25,-.09,'#17bf63']]) oval(x,y,.05,.05,c);
+  });
+  if (fx === 'hat') at(top, () => { oval(0,0,.68,.11,'#111'); shape('#1b1b1f', [[-.4,0],[-.42,-.68],[0,-.76,.42,-.68],[.4,0]]); g.fillStyle = '#c22b3a'; g.fillRect(-.405,-.18,.81,.12); });
+  if (fx === 'hair') at(top, () => {
+    for (let i=0; i<26; i++) { const t = Math.PI*(i/25), x = -Math.cos(t)*.56, y = .2 - Math.sin(t)*.36; oval(x,y,.14,.14, i%2 ? '#e0459b' : '#8b3fd6'); }
+    for (const s of [-1,1]) for (let i=0; i<7; i++) oval(s*(.56+Math.sin(i)*.04), .25+i*.13, .12,.12, i%2 ? '#e0459b' : '#8b3fd6');
+  });
+  if (fx === 'mask') at(eyes, () => {
+    g.beginPath(); g.moveTo(-.55,-.12); g.quadraticCurveTo(0,-.32,.55,-.12); g.quadraticCurveTo(.45,.3,.1,.13); g.quadraticCurveTo(0,.04,-.1,.13); g.quadraticCurveTo(-.45,.3,-.55,-.12);
+    for (const x of [-.22,.22]) { g.moveTo(x+.13,0); g.ellipse(x,0,.13,.07,0,0,7); }
+    g.fillStyle = '#7a1030'; g.fill('evenodd'); g.strokeStyle = '#ffd25a'; g.lineWidth = .025; g.stroke();
+  });
+  if (fx === 'dog') {
+    at(top, () => { for (const s of [-1,1]) { shape('#8a5a34', [[s*.25,0],[s*.45,-.4,s*.68,-.12],[s*.72,.3,s*.5,.32],[s*.42,.05]]); oval(s*.53,.02,.07,.16,'#d99a86'); } });
+    at(nose, () => { oval(0,0,.13,.09,'#1c1210'); oval(-.04,-.03,.035,.02,'#fff8'); });
+    at(P(14), () => shape('#ff6f8f', [[-.1,0],[-.12,.26,0,.28],[.12,.26,.1,0]]));
+  }
+  if (fx === 'love') at(eyes, () => { const k = 1 + Math.sin(Date.now()/150)*.08; for (const x of [-.22,.22]) { g.save(); g.translate(x,0); g.scale(k,k); shape('#ff2d55', [[0,.13],[-.28,-.02,-.11,-.13],[-.02,-.16,0,-.05],[.02,-.16,.11,-.13],[.28,-.02,0,.13]]); g.restore(); } });
+  if (fx === 'hero' || fx === 'suit') at(chin, () => {
+    if (fx === 'hero') {
+      shape('#c1121f', [[-.5,.16],[-1.3,.8,-1.5,2.4],[1.5,2.4],[1.3,.8,.5,.16],[0,.5,-.5,.16]]);
+      shape('#1747a6', [[-.55,.3],[0,.55,.55,.3],[.8,2.4],[-.8,2.4]]);
+      shape('#ffd23c', [[-.25,.75],[.25,.75],[0,1.15]]);
+    } else {
+      shape('#16181f', [[-.4,.14],[-1.15,.5],[-1.35,2.4],[1.35,2.4],[1.15,.5],[.4,.14],[0,.7]]);
+      shape('#fff', [[-.38,.16],[0,1.1],[.38,.16],[0,.38]]);
+      shape('#b3122f', [[-.07,.36],[.07,.36],[.12,.95],[0,1.1],[-.12,.95]]);
+    }
+  });
+}
 
-    <div class="cam-review-box">
+/* ---------- text and stickers: drag to move ---------- */
+let held = null;
+function addNote(t, size){ notes.push({t, x:.5, y:.3 + notes.length*.08, size}); }
+$('text').onclick = () => { const t = prompt('Your text'); if (t) addNote(t, .07); };
+const STICKERS = ['🔥','❤️','😂','✨','🎉','💯','🌈','⭐']; let si = 0;
+$('sticker').onclick = () => addNote(STICKERS[si++ % STICKERS.length], .16);
+$('clear').onclick = () => notes = [];
+function spot(e){ const r = view.getBoundingClientRect(), k = Math.max(r.width/view.width, r.height/view.height);
+  return [(e.clientX - (r.width - view.width*k)/2)/k/view.width, (e.clientY - (r.height - view.height*k)/2)/k/view.height]; }
+view.onpointerdown = e => { const [x,y] = spot(e); held = notes.find(n => Math.abs(n.x-x) < .25 && Math.abs(n.y-y) < .08); view.setPointerCapture(e.pointerId); };
+view.onpointermove = e => { if (held) [held.x, held.y] = spot(e); };
+view.onpointerup = () => held = null;
 
-        <div class="cam-review-video">
-            <video id="camReviewVideo" playsinline controls></video>
-        </div>
+/* ---------- sounds: built-in beats are made in code ---------- */
+const BEATS = {'Kigali Bounce':[104,[0,3,7,5]], 'Night Drive':[88,[0,-4,3,-2]], 'Party Time':[124,[0,0,5,7]], 'Soft Dream':[72,[4,0,5,2]]};
+let beat = null;
+function tone(f, at, len, type, level, slide){
+  const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, at);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, at+len);
+  v.gain.setValueAtTime(level, at); v.gain.exponentialRampToValueAtTime(.001, at+len);
+  o.connect(v); v.connect(ac.destination); v.connect(out); o.start(at); o.stop(at+len);
+}
+function stopSound(){ player.pause(); if (beat) clearInterval(beat); beat = null; }
+function playSound(){
+  stopSound(); if (!song) return;
+  if (song.url) { player.currentTime = 0; player.play().catch(() => $('time').textContent = 'This sound could not play'); return; }
+  const [bpm, chords] = BEATS[song.title], half = 30/bpm; let step = 0, next = ac.currentTime + .05;
+  beat = setInterval(() => {
+    while (next < ac.currentTime + .15) {
+      const root = 110 * 2**(chords[Math.floor(step/8)%4]/12);
+      if (step%4 === 0) tone(140, next, .18, 'sine', .5, 40);
+      if (step%4 === 2) tone(900, next, .09, 'square', .05, 200);
+      tone(6000, next, .03, 'square', .015);
+      if (step%2 === 0) tone(root/2, next, half*1.6, 'triangle', .22);
+      tone(root*[2,2.52,3,4,3,2.52,2,3][step%8], next, half*.9, 'sawtooth', .045);
+      next += half; step++;
+    }
+  }, 40);
+}
+function choose(title, url){
+  song = title ? {title, url} : null;
+  if (url) player.src = url;
+  $('sound').textContent = song ? '🎵 ' + title : '🎵 Add sound';
+  setMic(!song); $('songs').classList.add('hide');
+}
+function setMic(on){ micOn = on; if (micGain) micGain.gain.value = on ? 1 : 0; $('mic').textContent = on ? '🎤 On' : '🎤 Off'; }
+['No sound', ...Object.keys(BEATS)].forEach((n,i) => { const b = document.createElement('button'); b.textContent = i ? '🎵 ' + n : n; b.onclick = () => choose(i ? n : null); $('list').appendChild(b); });
+$('file').onchange = e => { const f = e.target.files[0]; if (f) choose(f.name.replace(/\.\w+$/,''), URL.createObjectURL(f)); };
+$('sound').onclick = () => $('songs').classList.remove('hide');
+$('closeSongs').onclick = () => $('songs').classList.add('hide');
+$('mic').onclick = () => setMic(!micOn);
+// "Use sound": camera.html?sound=LINK&title=NAME opens with that sound ready
+const query = new URLSearchParams(location.search);
+if (query.get('sound')) { choose(query.get('title') || 'Original sound', query.get('sound')); $('info').textContent = 'Using sound: ' + song.title; }
 
-        <div class="cam-review-side">
+/* ---------- camera ---------- */
+async function openCamera(){
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing, width:{ideal:1280}, height:{ideal:720}}, audio:true});
+  video.srcObject = stream; await video.play(); face = null;
+  if (micSource) micSource.disconnect();
+  if (stream.getAudioTracks().length) { micSource = ac.createMediaStreamSource(stream); micSource.connect(micGain); }
+}
+async function loadTracker(){
+  const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const {FaceLandmarker, FilesetResolver} = await import(base + '/+esm');
+  tracker = await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(base + '/wasm'), {
+    baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'},
+    runningMode:'VIDEO', numFaces:1});
+}
+$('open').onclick = async () => {
+  try {
+    ac = new AudioContext(); ac.resume();
+    out = ac.createMediaStreamDestination(); micGain = ac.createGain(); micGain.connect(out);
+    const source = ac.createMediaElementSource(player); source.connect(out); source.connect(ac.destination);
+    setMic(micOn);
+    await openCamera();
+    $('start').classList.add('hide');
+    loadTracker().catch(() => $('time').textContent = 'Face filters could not load');
+  } catch (e) { $('info').textContent = 'Please allow the camera and microphone, then try again. (' + e.name + ')'; }
+};
+$('flip').onclick = () => { if (rec) return; facing = facing === 'user' ? 'environment' : 'user'; openCamera().catch(()=>{}); };
+let last = -1;
+function frame(){
+  requestAnimationFrame(frame);
+  if (!video.videoWidth) return;
+  // the picture is cut to the shape of the screen, so nothing is lost at the sides
+  const ratio = innerWidth/innerHeight;
+  const H = 1280, W = Math.round(Math.min(H*ratio, 1280)/2)*2;
+  if (!rec && (view.width !== W || view.height !== H)) { view.width = W; view.height = H; }
+  const k = Math.max(view.width/video.videoWidth, view.height/video.videoHeight), w = video.videoWidth*k, h = video.videoHeight*k;
+  const x = (view.width-w)/2, y = (view.height-h)/2;
+  g.save(); if (facing === 'user') { g.translate(view.width,0); g.scale(-1,1); } g.drawImage(video, x, y, w, h); g.restore();
+  for (const [mode,color] of LOOKS[look]) { g.globalCompositeOperation = mode; g.fillStyle = color; g.fillRect(0,0,view.width,view.height); }
+  g.globalCompositeOperation = 'source-over';
+  if (tracker && fx !== 'none' && video.currentTime !== last) {
+    last = video.currentTime;
+    const found = tracker.detectForVideo(video, performance.now()).faceLandmarks[0];
+    // move the video's face points onto the cut picture
+    face = found ? found.map(p => ({x:(x + p.x*w)/view.width, y:(y + p.y*h)/view.height})) : null;
+  }
+  drawFace();
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const n of notes) {
+    g.font = `800 ${n.size*view.width}px system-ui`; g.lineWidth = view.width*.012; g.strokeStyle = '#000b'; g.fillStyle = '#fff';
+    g.strokeText(n.t, n.x*view.width, n.y*view.height); g.fillText(n.t, n.x*view.width, n.y*view.height);
+  }
+}
+frame();
 
-            <h2>Ready to post?</h2>
-
-            <p class="cam-review-note" id="camReviewNote"></p>
-
-            <textarea id="camCaption" maxlength="300" placeholder="Write a caption..."></textarea>
-
-            <div class="cam-review-actions">
-                <button type="button" class="cam-secondary" id="camBack">← Back to camera</button>
-                <button type="button" class="cam-primary" id="camPost">Post reel</button>
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-
-<div class="cam-busy" id="camBusy" hidden>
-    <div class="cam-spinner"></div>
-    <strong id="camBusyTitle">Preparing your reel…</strong>
-    <span id="camBusyText">Please keep this page open.</span>
-</div>
-
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
-    <script src="nexa-theme-apply.js"></script>
-<script src="camera.js"></script>
-
+/* ---------- record ---------- */
+setInterval(() => {
+  if (rec && rec.state === 'recording') { seconds += .1; if (seconds >= 60) finish(); }
+  if (rec) $('time').textContent = (rec.state === 'paused' ? '⏸ ' : '🔴 ') + seconds.toFixed(1) + 's';
+}, 100);
+$('timer').onclick = () => { wait = wait === 0 ? 3 : wait === 3 ? 10 : 0; $('timer').textContent = '⏱️ ' + (wait ? wait+'s' : 'Off'); };
+async function countdown(){ for (let i=wait; i>0; i--) { $('count').textContent = i; await new Promise(r => setTimeout(r,1000)); } $('count').textContent = ''; }
+let busy = false;
+$('shoot').onclick = async () => {
+  if (busy) return;
+  if (rec && rec.state === 'recording') { rec.pause(); player.pause(); if (beat) stopSound(); $('shoot').classList.remove('on'); return; }
+  busy = true; await countdown(); busy = false;
+  if (!rec) {
+    const media = new MediaStream([...view.captureStream(30).getVideoTracks(), ...out.stream.getAudioTracks()]);
+    const type = ['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t => MediaRecorder.isTypeSupported(t));
+    rec = new MediaRecorder(media, {mimeType:type, videoBitsPerSecond:2500000}); chunks = []; seconds = 0;
+    rec.ondataavailable = e => chunks.push(e.data);
+    rec.onstop = () => { blob = new Blob(chunks, {type:rec.mimeType}); rec = null; $('time').textContent = ''; show('video'); };
+    rec.start(); playSound();
+  } else { rec.resume(); if (song && song.url) player.play(); else playSound(); }
+  $('shoot').classList.add('on');
+};
+function finish(){ if (!rec || rec.state === 'inactive') return; stopSound(); $('shoot').classList.remove('on'); rec.stop(); }
+$('done').onclick = finish;
+$('photo').onclick = async () => { await countdown(); view.toBlob(b => { blob = b; show('img'); }, 'image/jpeg', .92); };
+function show(tag){
+  const m = document.createElement(tag); m.src = URL.createObjectURL(blob);
+  if (tag === 'video') Object.assign(m, {controls:true, autoplay:true, loop:true, playsInline:true});
+  $('media').replaceChildren(m); $('preview').classList.remove('hide');
+}
+const fileName = () => 'nexa-' + Date.now() + (blob.type.includes('mp4') ? '.mp4' : blob.type.includes('webm') ? '.webm' : '.jpg');
+$('retake').onclick = () => { $('media').replaceChildren(); $('preview').classList.add('hide'); };
+$('save').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(); a.click(); };
+$('share').onclick = () => {
+  const file = new File([blob], fileName(), {type:blob.type});
+  if (navigator.canShare && navigator.canShare({files:[file]})) navigator.share({files:[file]}).catch(()=>{});
+  else $('save').click();
+};
+$('back').onclick = () => history.length > 1 ? history.back() : location.href = 'home.html';
+</script>
 </body>
-
 </html>
