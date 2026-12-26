@@ -25,11 +25,20 @@ h1{font:italic 900 clamp(34px,9vw,62px) Impact,sans-serif;color:#e6b84a;text-sha
 .pad button.on{background:#e6b84a;color:#111}
 @media(hover:none){.pad kbd{display:none}}
 #l{left:8px}#r{right:8px}.hide{display:none!important}
+#wheel{position:fixed;left:18px;bottom:calc(14px + env(safe-area-inset-bottom));width:clamp(120px,32vh,170px);aspect-ratio:1;border-radius:50%;border:14px solid #222;box-shadow:0 0 0 3px #e6b84a,inset 0 0 0 3px #555;pointer-events:none}
+#wheel:before,#wheel:after{content:'';position:absolute;left:0;right:0;top:calc(50% - 7px);height:14px;background:#222}
+#wheel:after{left:calc(50% - 7px);right:auto;width:14px;height:50%;top:50%}
+#zone{position:fixed;left:0;bottom:0;width:48%;height:70%;touch-action:none}
+#rotate{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;text-align:center;background:#000e;font-size:22px;padding:30px}
+@media(orientation:portrait) and (pointer:coarse){body.racing #rotate{display:flex}}
+@media(orientation:landscape){#r{grid-template-columns:auto auto auto}#home h1{font-size:32px}#home{gap:4px}}
 </style>
 </head>
 <body>
 <div id="hud" class="hide play"><span id="pos"></span><span id="lap"></span><span id="spd"></span><button id="quit">Home</button></div>
 <div id="msg"></div>
+<div id="zone" class="hide play"></div><div id="wheel" class="hide play"></div>
+<div id="rotate">📱🔄<br>Turn your phone sideways to race</div>
 <div class="pad hide play" id="l">
   <button data-k="left"><em>⬅️</em>Left<kbd>A</kbd></button><button data-k="right"><em>➡️</em>Right<kbd>D</kbd></button>
 </div>
@@ -46,7 +55,7 @@ h1{font:italic 900 clamp(34px,9vw,62px) Impact,sans-serif;color:#e6b84a;text-sha
     <p style="margin:10px 0 6px">Finish in the top 3 to unlock the next level</p>
     <div class="row" id="levels"></div>
     <p id="info" style="margin:8px"></p>
-    <button id="go">START RACE</button>
+    <div class="row"><button id="mode"></button><button id="go">START RACE</button></div>
   </div>
 </div>
 
@@ -183,7 +192,8 @@ function showLevels(){
 
 /* ---------- track ---------- */
 const N = 600, HALF = 9;
-let world = null, road = [], orbs = [];
+let world = null, road = [], orbs = [], ramps = [], loopAt = 0, analog = 0, grab = null;
+const RADIUS = 11, UP = new THREE.Vector3(0,1,0);
 function canvasTexture(w, h, draw){
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
@@ -206,6 +216,10 @@ function ribbon(a, au, b, bu, material, repeat){
   g.setIndex(idx); g.computeVertexNormals(); world.add(new THREE.Mesh(g, material));
 }
 function put(geo, material, v){ const m = new THREE.Mesh(geo, material); m.position.copy(v); world.add(m); return m; }
+function loopPoint(u, x){          // u goes from 0 to 1 around the loop
+  const r = road[loopAt], a = u*Math.PI*2;
+  return r.p.clone().addScaledVector(r.dir, RADIUS*Math.sin(a)).addScaledVector(r.side, -3 + 6*u + x).addScaledVector(UP, RADIUS*(1-Math.cos(a)));
+}
 function build(n){
   if (world) scene.remove(world);
   world = new THREE.Group(); scene.add(world); orbs = [];
@@ -242,6 +256,27 @@ function build(n){
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({map:question, depthTest:false})); sp.scale.set(1.7,1.7,1); m.add(sp);
     orbs.push({m, wait:0});
   }
+  // loop on the straightest part of the road
+  loopAt = 150;
+  for (let i=150; i<450; i++) if (Math.abs(road[i].turn) < Math.abs(road[loopAt].turn)) loopAt = i;
+  const lv = [], li = [];
+  for (let k=0; k<=64; k++) {
+    for (const x of [-3.5,3.5]) { const p = loopPoint(k/64, x); lv.push(p.x, p.y+.05, p.z); }
+    if (k < 64) { const a = k*2; li.push(a,a+1,a+2, a+1,a+3,a+2); }
+  }
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lv,3)); lg.setIndex(li); lg.computeVertexNormals();
+  world.add(new THREE.Mesh(lg, mat(0x2a6fd6, {metalness:.4})));
+  for (const x of [-3.5,3.5]) world.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({length:33}, (_,k) => loopPoint(k/32, x))), 100, .25, 6), basic(0xffd23c)));
+  // jump ramps (orange) and barrel-roll ramps (purple)
+  ramps = [[60,-4,0],[120,4,1],[(loopAt+90)%N,0,0],[(loopAt+180)%N,-4,1],[(loopAt+260)%N,4,0]].map(([i,lat,roll]) => ({i,lat,roll}));
+  const wedge = new THREE.BufferGeometry();
+  const A=[-2.5,0,-3], B=[2.5,0,-3], C=[2.5,2,3], D=[-2.5,2,3], E=[2.5,0,3], F=[-2.5,0,3];
+  wedge.setAttribute('position', new THREE.Float32BufferAttribute([A,B,C, A,C,D, B,E,C, A,D,F, F,D,C, F,C,E].flat(),3)); wedge.computeVertexNormals();
+  for (const r of ramps) put(wedge, mat(r.roll ? 0xa94bff : 0xff8a1e), point(r.i, r.lat, .02)).rotation.y = road[r.i].angle;
+  for (let k=0; k<14; k++) {          // glowing tunnel
+    const i = (loopAt+320+k*4)%N;
+    const arch = put(new THREE.TorusGeometry(HALF+2.5, .45, 8, 32, Math.PI), basic(k%2 ? 0x22e6ff : 0xff4bb0), point(i,0)); arch.rotation.y = road[i].angle;
+  }
   scene.background.set(L.sky); scene.fog.color.set(L.sky);
   hemi.intensity = n === 4 ? .35 : .5; sun.intensity = n === 4 ? .35 : .9;
 }
@@ -265,7 +300,8 @@ function beep(freq, time=.2, type='square'){
 let state = 'home', racers = [], rockets = [], count = 0, shake = 0, clockTime = 0, msgTimer, endTimer;
 const keys = {};
 function say(t, ms=1000){ $('msg').textContent = t; clearTimeout(msgTimer); msgTimer = setTimeout(() => $('msg').textContent = '', ms); }
-function screens(racing){ $('home').classList.toggle('hide', racing); document.querySelectorAll('.play').forEach(e => e.classList.toggle('hide', !racing)); room.visible = !racing; }
+function screens(racing){ document.body.classList.toggle('racing', racing); $('home').classList.toggle('hide', racing); document.querySelectorAll('.play').forEach(e => e.classList.toggle('hide', !racing)); room.visible = !racing;
+  if (racing) for (const [id,m] of [['wheel','wheel'],['zone','wheel'],['l','buttons']]) $(id).classList.toggle('hide', save.steer !== m); }
 function start(){
   startSound(); build(level); screens(true);
   racers.forEach(r => scene.remove(r.g)); rockets.forEach(r => scene.remove(r.m)); rockets = [];
@@ -273,7 +309,7 @@ function start(){
   racers = [...rivals, save.car].map((car,k) => {
     const o = carObject(car), i = N - 3 - k*3, lat = k%2 ? 3.5 : -3.5;
     o.g.position.copy(point(i,lat)); o.g.rotation.order = 'YXZ'; o.g.rotation.y = road[i].angle; scene.add(o.g);
-    return Object.assign(o, {me:k === 4, car, i, lat, done:i - N, h:road[i].angle, v:0, vx:0, vz:0, nitro:40, rockets:1, stun:0, finish:0,
+    return Object.assign(o, {y:0, vy:0, loop:0, roll:0, me:k === 4, car, i, lat, done:i - N, h:road[i].angle, v:0, vx:0, vz:0, nitro:40, rockets:1, stun:0, finish:0,
       pace: LEVELS[level].ai + rand(-3,4) + k, lane: rand(-5,5)});
   });
   state = 'count'; count = 3; clockTime = 0;
@@ -305,8 +341,19 @@ function home(){
 function drive(r, dt){
   const here = road[r.i], stats = CARS[r.car];
   r.stun -= dt;
+  if (r.loop > 0) {                                    // riding round the loop
+    r.loop += dt*Math.max(28, r.v)/(Math.PI*2*RADIUS);
+    const u = Math.min(1, r.loop), a = u*Math.PI*2, d = here.dir.clone().setY(0).normalize();
+    const up = UP.clone().multiplyScalar(Math.cos(a)).addScaledVector(d, -Math.sin(a));
+    const ahead = d.clone().multiplyScalar(Math.cos(a)).addScaledVector(UP, Math.sin(a));
+    r.g.position.copy(loopPoint(u, 0));
+    r.g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(up.clone().cross(ahead), up, ahead));
+    if (r.loop >= 1) { r.loop = 0; r.g.position.addScaledVector(here.dir, 1); r.h = here.angle; r.g.rotation.set(0, r.h, 0); r.vx = Math.sin(r.h)*r.v; r.vz = Math.cos(r.h)*r.v; r.nitro = Math.min(100, r.nitro+25); }
+    return;
+  }
+  const was = r.i;
   if (r.me && !r.finish) {
-    const turn = (keys.left?1:0) - (keys.right?1:0), fx = Math.sin(r.h), fz = Math.cos(r.h);
+    const turn = clamp((keys.left?1:0) - (keys.right?1:0) - analog, -1, 1), fx = Math.sin(r.h), fz = Math.cos(r.h);
     let f = r.vx*fx + r.vz*fz; const sx = r.vx - fx*f, sz = r.vz - fz*f;
     const boost = keys.nitro && r.nitro > 0;
     if (boost) r.nitro -= 25*dt;
@@ -345,8 +392,18 @@ function drive(r, dt){
     r.v *= .7; r.vx *= .7; r.vz *= .7; r.h += wrap(t.angle - r.h)*.3;
   }
   const along = dx*t.dir.x + dz*t.dir.z;
-  r.g.position.y = .02;
-  r.g.rotation.set(0, r.h, 0);
+  const passed = i => { const k = ((i - was)%N + N)%N; return k > 0 && k <= moved; };
+  if (moved > 0 && r.y <= 0) for (const j of ramps) if (passed(j.i) && Math.abs(r.lat - j.lat) < 3.5) {
+    r.vy = 11 + Math.abs(r.v)*.08; r.roll = j.roll; if (r.me) { say(j.roll ? '🌀 Barrel roll!' : '🚀 Jump!'); beep(500,.3,'triangle'); }
+  }
+  if (moved > 0 && passed(loopAt) && r.v > 8) { r.loop = .001; if (r.me) say('➰ LOOP!'); }
+  if (r.y > 0 || r.vy > 0) {
+    r.vy -= 22*dt; r.y += r.vy*dt;
+    if (r.roll) r.face.rotation.z += dt*Math.PI*2/((22 + Math.abs(r.v)*.16)/22);
+    if (r.y <= 0) { r.y = r.vy = r.roll = 0; r.face.rotation.z = 0; if (r.me) { shake = .5; beep(80,.3,'sawtooth'); r.nitro = Math.min(100, r.nitro+15); } }
+  }
+  r.g.position.y = .02 + r.y;
+  r.g.rotation.set(-r.vy*.02, r.h, 0, 'YXZ');
   for (const o of orbs) if (o.wait <= 0 && o.m.position.distanceTo(r.g.position) < 3) {
     o.wait = 5; r.rockets = 1; r.nitro = Math.min(100, r.nitro + 40);
     if (r.me) { beep(900,.3,'sine'); say('⚡ Nitro + 🚀 Rocket'); }
@@ -394,8 +451,30 @@ $('buy').onclick = () => {
   save.car = view; store(); showCar();
 };
 $('turn').onclick = () => { save.turn[view] = !save.turn[view]; store(); showCar(); };
-$('go').onclick = () => { view = save.car; start(); };
+$('go').onclick = () => {
+  view = save.car; start();
+  if (matchMedia('(pointer:coarse)').matches && document.documentElement.requestFullscreen)
+    document.documentElement.requestFullscreen().then(() => screen.orientation.lock('landscape')).catch(()=>{});
+};
 $('quit').onclick = home;
+if (!save.steer) save.steer = matchMedia('(pointer:coarse)').matches ? 'wheel' : 'buttons';
+const MODES = {wheel:'🛞 Steering wheel', tilt:'📱 Tilt phone', buttons:'⬅️➡️ Buttons'};
+const showMode = () => $('mode').textContent = MODES[save.steer];
+showMode();
+$('mode').onclick = () => {
+  const k = Object.keys(MODES); save.steer = k[(k.indexOf(save.steer)+1)%k.length]; analog = 0; store(); showMode();
+  if (save.steer === 'tilt' && window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(()=>{});
+};
+const turnWheel = v => { analog = v; $('wheel').style.transform = `rotate(${v*110}deg)`; };
+$('zone').addEventListener('pointerdown', e => { e.preventDefault(); grab = {id:e.pointerId, x:e.clientX}; $('zone').setPointerCapture(e.pointerId); });
+$('zone').addEventListener('pointermove', e => { if (grab && e.pointerId === grab.id) turnWheel(clamp((e.clientX - grab.x)/70, -1, 1)); });
+for (const ev of ['pointerup','pointercancel','lostpointercapture']) $('zone').addEventListener(ev, () => { grab = null; turnWheel(0); });
+addEventListener('deviceorientation', e => {
+  if (save.steer !== 'tilt' || e.beta === null) return;
+  const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  const lean = angle === 90 ? e.beta : angle === 270 || angle === -90 ? -e.beta : e.gamma;
+  analog = clamp(lean/25, -1, 1);
+});
 
 /* ---------- loop ---------- */
 const clock = new THREE.Clock(), cam = new THREE.Vector3(), want = new THREE.Vector3();
@@ -408,12 +487,13 @@ function frame(){
     const far = Math.max(9, 7/camera.aspect);
     camera.fov = 50; camera.position.set(0, far*.35, far); camera.lookAt(0,.6,0); cam.copy(camera.position);
   } else {
-    update(dt);
+    if (!(innerHeight > innerWidth && matchMedia('(pointer:coarse)').matches)) update(dt);
     const r = me(), h = r.h, p = r.g.position;
     want.set(p.x - Math.sin(h)*10, p.y + 4.2, p.z - Math.cos(h)*10);
+    if (r.loop > 0) want.copy(road[r.i].p).addScaledVector(road[r.i].dir, -26).add(new THREE.Vector3(0,15,0));
     cam.lerp(want, Math.min(1, dt*7));
     camera.position.set(cam.x + rand(-1,1)*shake*.6, cam.y + rand(-1,1)*shake*.4, cam.z + rand(-1,1)*shake*.6);
-    camera.lookAt(p.x + Math.sin(h)*7, p.y + 1.2, p.z + Math.cos(h)*7);
+    if (r.loop > 0) camera.lookAt(p); else camera.lookAt(p.x + Math.sin(h)*7, p.y + 1.2, p.z + Math.cos(h)*7);
     camera.fov = 60 + Math.abs(r.v)*.35 + (keys.nitro && r.nitro > 0 ? 10 : 0);
     orbs.forEach(o => { o.wait -= dt; o.m.visible = o.wait <= 0; o.m.scale.setScalar(1 + Math.sin(t*4)*.1); });
     if (vol) { osc.frequency.value = 40 + (Math.abs(r.v) % 22)*5 + Math.abs(r.v); vol.gain.value = state === 'done' ? 0 : .09; }
