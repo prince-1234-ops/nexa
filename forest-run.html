@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>NEXA Forest Run</title>
-  <link rel="icon" type="image/jpeg" href="images/nexa.jpeg">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#87a9c4;font-family:system-ui,sans-serif;user-select:none}
 canvas{display:block;touch-action:none}
@@ -19,6 +19,8 @@ canvas{display:block;touch-action:none}
 #panel button.on{background:#e6a11c}
 #panel button:disabled{opacity:.45}
 [hidden]{display:none!important}
+html,body{height:100%;height:100dvh;overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media (max-height:500px){#panel{left:auto;right:calc(8px + env(safe-area-inset-right));transform:none;width:min(360px,52vw);max-height:80%}}
 </style>
 </head>
 <body>
@@ -54,7 +56,7 @@ document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xb7c9cc,25,105);
 const camera=new THREE.PerspectiveCamera(68,1,.1,500);
-function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?84:68;camera.updateProjectionMatrix()}
 addEventListener("resize",resize);resize();
 const hemi=new THREE.HemisphereLight(0xcfe3ff,0x3b3a22,.75);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe2b0,1);sun.position.set(8,14,6);sun.castShadow=true;
@@ -147,6 +149,14 @@ function ledge(g,u,len){
   add(g,new THREE.PlaneGeometry(6.4,len),dirt,0,.01,-u-len/2).rotation.x=-Math.PI/2;
 }
 
+const small=Math.min(screen.width,screen.height)<700;
+if(small){renderer.shadowMap.enabled=false;renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))}
+let route=[],nextFork=120;
+function sign(text){
+  const c=document.createElement("canvas");c.width=256;c.height=96;const g=c.getContext("2d");
+  g.fillStyle="#5a3b1e";g.fillRect(0,0,256,96);g.fillStyle="#fff";g.font="bold 36px system-ui";g.textAlign="center";g.fillText(text,128,60);
+  return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)});
+}
 /* the track is built from pieces: road, ravine, broken bridge */
 const pieces=[];
 let end=14,safe=4,distance=0,made=0;
@@ -154,15 +164,18 @@ function makePiece(){
   const g=new THREE.Group(),holes=[],blocks=[];
   let type="road",len=16;
   if(safe>0)safe--;
-  if(made>=CAVE){type="river";len=22}
+  const last=pieces.length?pieces[pieces.length-1].type:"";
+  if(route.length){type=route.shift();len=type==="river"?22:type==="zip"?90:type==="fork"?24:16}
+  else if(made>=CAVE){type="river";len=22}
+  else if(!safe&&made>=nextFork&&made<CAVE-60&&last==="road"){type="fork";len=24;nextFork=made+260}
   else if(!safe&&pieces.length&&pieces[pieces.length-1].type==="road"){
-    const r=Math.random();type=r<.2?"gap":level>1&&r<.38?"bridge":level>1&&r<.48?"rope":"road";
+    const r=Math.random();type=r<.12?"gap":level>1&&r<.24?"bridge":level>1&&r<.32?"rope":"road";
   }
   if(type==="gap"){len=R(2.6,3.5);holes.push({lane:null,a:.1,b:len-.1})}
   if(type==="road"){
     add(g,new THREE.BoxGeometry(60,12,len),[rock,rock,grass,rock,rock,rock],0,-6,-len/2);
     add(g,new THREE.PlaneGeometry(6.4,len),dirt,0,.01,-len/2).rotation.x=-Math.PI/2;
-    for(let i=0;i<16;i++){
+    for(let i=0;i<(small?10:16);i++){
       const t=new THREE.Group(),s=R(.8,1.7);
       t.add(new THREE.Mesh(trunk,bark),new THREE.Mesh(crown,leaves));
       t.position.set((i%2?1:-1)*R(4.6,24),0,-R(0,len));t.scale.setScalar(s);t.rotation.y=R(0,6);g.add(t);
@@ -219,13 +232,37 @@ function makePiece(){
       add(g,new THREE.ConeGeometry(R(.3,.9),R(2,4.5),7),rock,R(-8,8),R(8,9.5),-R(0,len)).rotation.x=Math.PI;
     }
     for(const x of[-7,7])add(g,new THREE.SphereGeometry(.22),glow,x,3,-len/2);
-    if(!safe&&made>CAVE+30)for(const u of[6,16]){
+    if(last==="river")for(const u of[6,16]){
       const kind=["rock","rock","log","branch"][Math.random()*4|0],lane=(Math.random()*3|0)-1;
       if(kind==="rock"){add(g,boulder,rock,lane*2,.3,-u,true);blocks.push({kind,lane,u})}
       else{
         add(g,new THREE.CylinderGeometry(.35,.4,7,10),kind==="log"?bark:rock,0,kind==="log"?.2:1.55,-u,true).rotation.z=Math.PI/2;
         blocks.push({kind,lane:null,u});
       }
+    }
+  }
+  if(type==="fork"){
+    ledge(g,0,len);
+    for(const side of[-1,1]){
+      add(g,new THREE.PlaneGeometry(27,6),dirt,side*16,.02,-19).rotation.x=-Math.PI/2;
+      add(g,new THREE.CylinderGeometry(.1,.1,2.4),bark,side*3.9,1.2,-13);
+      add(g,new THREE.PlaneGeometry(2.6,1),sign(side<0?"← CAVE":"ZIP LINE →"),side*3.9,2.6,-13);
+    }
+    for(let i=0;i<12;i++){
+      const t=new THREE.Group();t.add(new THREE.Mesh(trunk,bark),new THREE.Mesh(crown,leaves));
+      t.position.set((i%2?1:-1)*R(5,22),0,-R(0,13));g.add(t);
+    }
+  }
+  if(type==="zip"){
+    ledge(g,0,len);
+    const a=new THREE.Vector3(0,9.4,-8),b=new THREE.Vector3(0,2.2,-80),way=b.clone().sub(a);
+    const cable=add(g,new THREE.CylinderGeometry(.05,.05,way.length()),rock,0,(a.y+b.y)/2,(a.z+b.z)/2);
+    cable.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),way.normalize());
+    for(const p of[a,b])for(const x of[-2.5,2.5])add(g,new THREE.CylinderGeometry(.2,.3,p.y),bark,x,p.y/2,p.z,true);
+    for(const p of[a,b])add(g,new THREE.BoxGeometry(5.4,.25,.25),wood,0,p.y+.1,p.z);
+    for(let i=0;i<(small?40:70);i++){
+      const t=new THREE.Group();t.add(new THREE.Mesh(trunk,bark),new THREE.Mesh(crown,leaves));
+      t.position.set((i%2?1:-1)*R(5,22),0,-R(0,len));t.scale.setScalar(R(.8,1.5));g.add(t);
     }
   }
   made+=len;
@@ -235,7 +272,7 @@ function makePiece(){
 }
 function reset(){
   for(const p of pieces)scene.remove(p.g);
-  pieces.length=0;end=14;safe=5;distance=START;made=START-14;
+  pieces.length=0;route=[];nextFork=START+120;end=14;safe=5;distance=START;made=START-14;
   while(end>-110)makePiece();
 }
 reset();
@@ -279,8 +316,13 @@ async function loadRunner(){
 /* game */
 const LENGTH={jump:1.1,slide:1.1};
 let swinging=false,inBoat=false,playing=false,falling=0,lane=0,state="run",timer=0,speed=9,shake=0,home=true,hearts=3,shield=0,goal=300;
+let zipping=false,choice=0,atFork=false,pendingTurn=0,turn=0;
 function move(dir){
-  if(!playing||falling||swinging)return;
+  if(!playing||falling||swinging||zipping)return;
+  if(atFork&&(dir==="left"||dir==="right")){
+    choice=dir==="left"?-1:1;lane=0;
+    $("note").textContent=choice<0?"← Turning to the cave":"Turning to the zip line →";return;
+  }
   if(dir==="left")lane=Math.max(-1,lane-1);
   else if(dir==="right")lane=Math.min(1,lane+1);
   else if(state!==dir){if(dir==="jump")save.stats.jumps++;state=dir;timer=0;play(dir,LENGTH[dir])}
@@ -291,13 +333,15 @@ addEventListener("keydown",e=>{
 });
 let start;
 addEventListener("pointerdown",e=>start=[e.clientX,e.clientY]);
-addEventListener("pointerup",e=>{
+addEventListener("pointermove",e=>{
   if(!start)return;
-  const x=e.clientX-start[0],y=e.clientY-start[1];start=null;
-  if(Math.max(Math.abs(x),Math.abs(y))<30)return;
+  const x=e.clientX-start[0],y=e.clientY-start[1];
+  if(Math.max(Math.abs(x),Math.abs(y))<28)return;
+  start=null;
   move(Math.abs(x)>Math.abs(y)?(x<0?"left":"right"):(y<0?"jump":"slide"));
 });
-const LEVELS=[["Forest",300,1e9],["Broken bridges",600,1e9],["Cave escape",700,350],["Endless",1e9,1000]];
+for(const n of["pointerup","pointercancel"])addEventListener(n,()=>start=null);
+const LEVELS=[["Forest",300,1e9],["Broken bridges",600,1e9],["Cave escape",700,350],["Endless",1e9,1e9]];
 const RUNNERS=[["Classic",0,0xffffff],["Golden",400,0xffc94d],["Ice",700,0x8fdcff],["Shadow",1200,0x444455]];
 const MISSIONS=[["Run 1,000 m in total","metres",1000,150],["Jump 25 times","jumps",25,100],["Swing on 3 ropes","ropes",3,150],["Reach the cave","caves",1,250]];
 const TIMES={Day:[0xffffff,0xb7c9cc,1,.75],Sunset:[0xffa878,0xc98a70,.8,.55],Night:[0x2a3a66,0x0d1526,.25,.35]};
@@ -334,7 +378,15 @@ function menu(){
     row(button(got?"Come back tomorrow":"Claim day "+streak+" · 🪙 "+prize,()=>{save.coins+=prize;save.day=today;save.streak=streak},false,got));
   }
 }
+function takeTurn(side){
+  for(const p of pieces)scene.remove(p.g);
+  pieces.length=0;end=14;safe=2;made=distance-14;
+  route=side<0?["road","river","river","river","river","river","river"]:["road","zip","road"];
+  nextFork=distance+320;turn=side;lane=0;
+  while(end>-110)makePiece();
+}
 function goHome(message){
+  zipping=false;atFork=false;choice=0;pendingTurn=0;turn=0;$("note").textContent="";
   home=true;playing=false;falling=0;swinging=false;inBoat=false;boat.visible=false;state="run";
   reset();runner.position.set(0,0,0);runner.rotation.y=Math.PI;runner.scale.y=1;
   mixer.stopAllAction();current=null;if(actions.idle)play("idle");
@@ -403,7 +455,8 @@ function tick(){
     falling+=dt*22;runner.position.y-=falling*dt;
     if(runner.position.y<-9)over("You fell!");
   }else if(playing){
-    const step=speed*dt;
+    const step=speed*dt*(zipping?2.2:1);
+    atFork=false;
     speed=Math.min(17,speed+dt*.12);distance+=step;end+=step;
     $("score").textContent="❤".repeat(hearts)+"  "+Math.floor(distance-START)+" m";
     if(distance-START>=goal)over("Level complete!",true);
@@ -420,7 +473,19 @@ function tick(){
     for(const piece of pieces){
       piece.g.position.z+=step;
       const u=piece.g.position.z;
+      if(piece.type==="fork"&&!piece.done&&u>-14){
+        if(u<piece.len-5){atFork=true;if(!choice)$("note").textContent="Swipe left: cave · right: zip line · or go straight"}
+        else{piece.done=true;pendingTurn=choice;choice=0;$("note").textContent=""}
+      }
       if(u<-1||u>piece.len+1)continue;
+      if(piece.type==="zip"){
+        if(!zipping&&u>=4&&u<70){zipping=true;state="run";pose("hang","jump")}
+        if(zipping){
+          const up=Math.min(1,(u-4)/5),along=Math.max(0,Math.min(1,(u-8)/72));
+          runner.position.y=(7.2-7.2*along)*up;runner.position.x*=.9;
+          if(u>=78){zipping=false;runner.position.y=0;play("run");speed=Math.max(9,speed*.75)}
+        }
+      }
       if(piece.type==="river"&&u>=0&&u<piece.len)boating=true;
       if(piece.rope){
         if(!swinging&&state==="jump"&&u>.3&&u<4.6){swinging=true;save.stats.ropes++;pose("hang","jump")}
@@ -431,7 +496,7 @@ function tick(){
           if(u>15.3){swinging=false;state="run";runner.position.y=0;play("run")}
         }
       }
-      if(!air&&!swinging&&piece.holes.some(h=>(h.lane===null||h.lane===here)&&u>h.a&&u<h.b)){falling=1;play("fall",1.4)}
+      if(!air&&!swinging&&!zipping&&piece.holes.some(h=>(h.lane===null||h.lane===here)&&u>h.a&&u<h.b)){falling=1;play("fall",1.4)}
       for(const b of piece.blocks){
         if(Math.abs(u-b.u)>.55||(b.lane!==null&&b.lane!==here))continue;
         if((b.kind==="log"&&air)||(b.kind==="branch"&&state==="slide"))continue;
@@ -440,6 +505,7 @@ function tick(){
         runner.position.y=0;play("fall",1.6);over("Crash!");break;
       }
     }
+    if(pendingTurn){takeTurn(pendingTurn);pendingTurn=0}
     if(boating!==inBoat){
       inBoat=boating;if(boating)save.stats.caves++;boat.visible=boating;state="run";timer=0;
       if(boating)pose("sit","slide");else play("run");
@@ -456,8 +522,9 @@ function tick(){
   }
   shake=Math.max(0,shake-dt);
   const bob=playing&&!falling&&state==="run"?Math.sin(time*speed*.9)*.05:0;
-  camera.position.set(runner.position.x*.7+(Math.random()-.5)*shake,3+bob+Math.max(runner.position.y,-2)*.4,4.6);
-  camera.lookAt(runner.position.x*.5,1.1+Math.min(0,runner.position.y)*.5,-6);
+  turn*=Math.pow(.04,dt);
+  camera.position.set(runner.position.x*.7+(Math.random()-.5)*shake,3+bob+Math.max(runner.position.y,-2)*(zipping?.95:.4),zipping?6:4.6);
+  camera.lookAt(runner.position.x*.5-turn*9,1.1+(zipping?runner.position.y*.8:Math.min(0,runner.position.y)*.5),-6);
   if(home&&mixer)standing();
   renderer.render(scene,camera);
 }
