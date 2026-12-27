@@ -82,6 +82,55 @@
     osc.stop(start + seconds);
   }
 
+  /* ---------- Nexa ringtone ---------- */
+  let tuneTimer, tuneOut;
+
+  function playPhrase() {
+    // [note in Hz, start in seconds]: a soft rising and falling chime
+    [[659, 0], [831, .14], [988, .28], [1319, .42], [988, .70], [1109, .84], [1319, .98]]
+      .forEach(([freq, at]) => {
+        const start = audio.currentTime + at;
+        // main tone plus a quiet octave gives a bell-like sound
+        [[freq, .22], [freq * 2, .05]].forEach(([f, volume]) => {
+          const osc = audio.createOscillator(), gain = audio.createGain();
+          osc.type = "sine";
+          osc.frequency.value = f;
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime(volume, start + .012);
+          gain.gain.exponentialRampToValueAtTime(.001, start + .6);
+          osc.connect(gain).connect(tuneOut);
+          osc.start(start);
+          osc.stop(start + .65);
+        });
+      });
+  }
+
+  function startTune() {
+    if (tuneTimer) return;              // already ringing: never play twice
+    audio = audio || new AudioContext();
+    audio.resume().catch(() => {});
+    tuneOut = audio.createGain();
+    tuneOut.connect(audio.destination);
+    playPhrase();
+    tuneTimer = setInterval(playPhrase, 2400);
+  }
+
+  function stopTune() {
+    clearInterval(tuneTimer);
+    tuneTimer = null;
+    tuneOut?.disconnect();
+    tuneOut = null;
+  }
+
+  // the Messages page uses the same ringtone
+  if (typeof startNexaIncomingRingtone === "function") {
+    startNexaIncomingRingtone = startTune;
+    stopNexaIncomingRingtone = stopTune;
+  }
+
+  // Type nexaTestRing() in the Console to hear it for 6 seconds
+  window.nexaTestRing = () => { startTune(); setTimeout(stopTune, 6000); };
+
   /* ---------- tab title and pop-ups ---------- */
   function flash(label) {
     clearInterval(flashTimer);
@@ -205,6 +254,7 @@
 
   function endRing() {
     clearInterval(ringTimer);
+    stopTune();
     callBox?.remove();
     callBox = callId = null;
     closeCallPopup();
@@ -226,11 +276,13 @@
     callBox.append(answer, decline);
     document.body.appendChild(callBox);
 
-    const ring = () => { beep(700, 0.4); beep(900, 0.4, 0.5); };
-    ring();
+    startTune();
     let count = 0;
     ringTimer = setInterval(() => {
-      if (++count < 15) return ring();
+      // answered or declined with the buttons on the Messages page
+      const pageBox = document.getElementById("incomingCall");
+      if (fromSignals.has(row.id) && pageBox?.style.display === "none") return endRing();
+      if (++count < 15) return;
       endRing();                       // about 30 seconds: missed
       toast(`Missed call from ${name}`);
       flash("Missed call!");
