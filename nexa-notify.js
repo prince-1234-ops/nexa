@@ -82,55 +82,19 @@
     osc.stop(start + seconds);
   }
 
-  /* ---------- Nexa ringtone ---------- */
-  let tuneTimer, tuneOut, ringing = false;
-  const song = new Audio("ringtone.mp3");   // your downloaded sound
+  /* ---------- ringtone when someone calls YOU: ringtone.mp3 only ---------- */
+  const song = new Audio("ringtone.mp3");
   song.loop = true;
   song.preload = "auto";
 
-  function playPhrase() {
-    // [note in Hz, start in seconds]: a soft rising and falling chime
-    [[659, 0], [831, .14], [988, .28], [1319, .42], [988, .70], [1109, .84], [1319, .98]]
-      .forEach(([freq, at]) => {
-        const start = audio.currentTime + at;
-        // main tone plus a quiet octave gives a bell-like sound
-        [[freq, .22], [freq * 2, .05]].forEach(([f, volume]) => {
-          const osc = audio.createOscillator(), gain = audio.createGain();
-          osc.type = "sine";
-          osc.frequency.value = f;
-          gain.gain.setValueAtTime(0, start);
-          gain.gain.linearRampToValueAtTime(volume, start + .012);
-          gain.gain.exponentialRampToValueAtTime(.001, start + .6);
-          osc.connect(gain).connect(tuneOut);
-          osc.start(start);
-          osc.stop(start + .65);
-        });
-      });
-  }
-
   function startTune() {
-    if (ringing) return;                 // never play twice
-    ringing = true;
+    if (!song.paused) return;          // never play twice
     song.currentTime = 0;
-    song.play().catch(() => {
-      // ringtone.mp3 missing or blocked: use the built-in chime
-      if (!ringing || tuneTimer) return;
-      audio = audio || new AudioContext();
-      audio.resume().catch(() => {});
-      tuneOut = audio.createGain();
-      tuneOut.connect(audio.destination);
-      playPhrase();
-      tuneTimer = setInterval(playPhrase, 2400);
-    });
+    song.play().catch(e => console.warn("nexa-notify ringtone.mp3:", e));
   }
 
   function stopTune() {
-    ringing = false;
     song.pause();
-    clearInterval(tuneTimer);
-    tuneTimer = null;
-    tuneOut?.disconnect();
-    tuneOut = null;
   }
 
   /* ---------- sound while YOU are calling ---------- */
@@ -327,6 +291,7 @@
     popup("Nexa is calling you", `${name} is calling you on Nexa. Answer?`, {
       tag: "nexa-call",
       requireInteraction: true,
+      silent: true,                    // only ringtone.mp3 makes the sound
       actions: [{ action: "answer", title: "Answer" }, { action: "decline", title: "Decline" }],
       data: { callId: row.id, from: row.caller_id }
     });
