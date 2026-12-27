@@ -19,7 +19,7 @@
   if (!sb) return console.error("nexa-notify: Supabase client not found. Load supabase.js first.");
 
   const baseTitle = document.title;
-  let me, unread = 0, flashTimer, ringTimer, audio, sw;
+  let me, unread = 0, flashTimer, ringTimer, audio, sw, notes = [], bell, panel;
   try { unread = Number(localStorage.getItem("nexaUnread")) || 0; } catch (e) {}
 
   /* ---------- red number on the Nexa icon ---------- */
@@ -56,8 +56,9 @@
       link.rel = "icon";
       document.head.appendChild(link);
     }
-    link.href = drawIcon(n);
-    if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+    const total = n + notes.filter(x => !x.seen).length;
+    link.href = drawIcon(total);
+    if (navigator.setAppBadge) (total ? navigator.setAppBadge(total) : navigator.clearAppBadge()).catch(() => {});
   }
   logo.onload = () => setBadge(unread);
   if (logoSrc) logo.src = logoSrc;
@@ -153,7 +154,7 @@
 
   function toast(text) {
     const t = el("div", text, BOX + "top:16px;cursor:pointer;");
-    t.onclick = () => (location.href = CFG.messagesPage);
+    t.onclick = () => (text.startsWith("💬") ? (location.href = CFG.messagesPage) : t.remove());
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 6000);
   }
@@ -240,6 +241,82 @@
     await sb.from(CFG.callTable).update({ seen: true }).in("id", data.map(c => c.id));
   }
 
+  /* ---------- likes and follows ---------- */
+  const WORDS = {
+    like: "liked your post",
+    follow_request: "wants to follow you",
+    follow_accepted: "accepted your follow request"
+  };
+
+  // Use this in your follow button: await nexaFollow(personId)
+  window.nexaFollow = async id => {
+    const { error } = await sb.rpc("nexa_request_follow", { target: id });
+    toast(error ? "Could not send request" : "Follow request sent");
+    if (error) console.error("nexaFollow:", error);
+  };
+
+  async function loadNotes() {
+    const { data, error } = await sb.from("nexa_notifications").select("*")
+      .eq("user_id", me).order("created_at", { ascending: false }).limit(30);
+    if (error) return console.error("nexa-notify list:", error);
+    notes = await Promise.all(data.map(async x => ({ ...x, name: await nameOf(x.actor_id) })));
+    drawBell();
+  }
+
+  function drawBell() {
+    if (!bell) {
+      bell = el("button", "", BOX + "bottom:150px;cursor:pointer;");
+      bell.onclick = togglePanel;
+      document.body.appendChild(bell);
+    }
+    const count = notes.filter(x => !x.seen).length;
+    bell.textContent = count ? `🔔 ${count}` : "🔔";
+    setBadge(unread);
+    if (panel) drawPanel();
+  }
+
+  async function togglePanel() {
+    if (panel) { panel.remove(); panel = null; return; }
+    panel = el("div", "", BOX + "bottom:210px;max-height:50vh;overflow-y:auto;width:260px;");
+    document.body.appendChild(panel);
+    drawPanel();
+    const ids = notes.filter(x => !x.seen && x.type !== "follow_request").map(x => x.id);
+    if (!ids.length) return;
+    await sb.from("nexa_notifications").update({ seen: true }).in("id", ids);
+    await loadNotes();
+  }
+
+  function drawPanel() {
+    panel.replaceChildren();
+    if (!notes.length) panel.appendChild(el("div", "No notifications yet", ""));
+    notes.forEach(x => {
+      const row = el("div", `${x.name} ${WORDS[x.type] || ""}`,
+        "padding:8px 0;border-bottom:1px solid #333;");
+      if (x.type === "follow_request") {
+        row.appendChild(document.createElement("br"));
+        [["Confirm", true, "#1faa59"], ["Delete", false, "#555"]].forEach(([label, accept, colour]) => {
+          const b = el("button", label, BTN + `background:${colour};color:#fff;`);
+          b.onclick = async () => {
+            b.disabled = true;
+            const { error } = await sb.rpc("nexa_answer_follow", { request: x.id, accept });
+            if (error) { console.error(error); toast("Something went wrong"); }
+            await loadNotes();
+          };
+          row.appendChild(b);
+        });
+      }
+      panel.appendChild(row);
+    });
+  }
+
+  async function onNote(row) {
+    await loadNotes();
+    const text = `${await nameOf(row.actor_id)} ${WORDS[row.type] || ""}`;
+    beep(988);
+    toast(`🔔 ${text}`);
+    if (document.hidden || !document.hasFocus()) popup("Nexa", text);
+  }
+
   /* ---------- start ---------- */
   async function start() {
     const { data } = await sb.auth.getSession();
@@ -254,6 +331,13 @@
     setBadge(onMessagesPage() ? 0 : unread);
     askPermission();
     showMissed();
+    loadNotes();
+
+    sb.channel("nexa-notify-notes")
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "nexa_notifications", filter: `user_id=eq.${me}` },
+        p => onNote(p.new))
+      .subscribe(s => console.log("Like/follow alerts:", s));
 
     sb.channel("nexa-notify-messages")
       .on("postgres_changes",
