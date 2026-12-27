@@ -12,6 +12,7 @@
 
   // Finds the Supabase client made in your supabase.js
   const sb =
+    (typeof nexaSupabase !== "undefined" && nexaSupabase) ||
     (typeof supabaseClient !== "undefined" && supabaseClient) ||
     (typeof db !== "undefined" && db && db.auth && db) ||
     (typeof supabase !== "undefined" && supabase.auth && supabase);
