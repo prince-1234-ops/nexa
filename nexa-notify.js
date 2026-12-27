@@ -127,11 +127,21 @@
   async function answerCall(id, from) {
     await setStatus(id, "answered");
     // Already on Messages: keep the page so your own call screen stays open
-    if (fromSignals.has(id) && onMessagesPage()) return endRing();
+    if (fromSignals.has(id) && onMessagesPage()) {
+      endRing();
+      return document.getElementById("acceptCallButton")?.click();
+    }
     location.href = `${CFG.messagesPage}?call=${id}&from=${from}`;
   }
 
-  async function declineCall(id) {
+  async function declineCall(id, from) {
+    // tell the caller, the same way messages.js does
+    if (fromSignals.has(id)) {
+      if (onMessagesPage()) document.getElementById("declineCallButton")?.click();
+      else await sb.from("call_signals").insert({
+        call_id: id, sender_id: me, receiver_id: from, signal_type: "decline", payload: {}
+      });
+    }
     dismissed.add(id);
     await setStatus(id, "declined");
     endRing();
@@ -141,7 +151,7 @@
   navigator.serviceWorker?.addEventListener("message", e => {
     const { action, callId: id, from } = e.data;
     if (action === "answer") answerCall(id, from);
-    else if (action === "decline") declineCall(id);
+    else if (action === "decline") declineCall(id, from);
   });
   navigator.serviceWorker?.startMessages();
 
@@ -212,7 +222,7 @@
     const answer = el("button", "Answer", BTN + "background:#1faa59;color:#fff;");
     const decline = el("button", "Decline", BTN + "background:#d33;color:#fff;");
     answer.onclick = () => answerCall(row.id, row.caller_id);
-    decline.onclick = () => declineCall(row.id);
+    decline.onclick = () => declineCall(row.id, row.caller_id);
     callBox.append(answer, decline);
     document.body.appendChild(callBox);
 
@@ -243,7 +253,7 @@
       if (id === callId) endRing();
       return;
     }
-    if (!/offer|ring|invite|request|^call([-_]?start)?$/.test(type)) return;
+    if (type.includes("peer") || !/offer|ring|invite|request|^call([-_]?start)?$/.test(type)) return;
     if (id === callId || dismissed.has(id)) return;
     fromSignals.add(id);
     onCall({ id, caller_id: row.sender_id, status: "ringing" });
