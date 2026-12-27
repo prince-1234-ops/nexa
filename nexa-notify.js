@@ -120,15 +120,19 @@
   }
 
   async function setStatus(id, status) {
+    if (fromSignals.has(id)) return;
     await sb.from(CFG.callTable).update({ status, seen: true }).eq("id", id);
   }
 
   async function answerCall(id, from) {
     await setStatus(id, "answered");
+    // Already on Messages: keep the page so your own call screen stays open
+    if (fromSignals.has(id) && onMessagesPage()) return endRing();
     location.href = `${CFG.messagesPage}?call=${id}&from=${from}`;
   }
 
   async function declineCall(id) {
+    dismissed.add(id);
     await setStatus(id, "declined");
     endRing();
   }
@@ -187,6 +191,7 @@
 
   /* ---------- calls ---------- */
   let callBox, callId;
+  const fromSignals = new Set(), dismissed = new Set();
 
   function endRing() {
     clearInterval(ringTimer);
@@ -227,6 +232,21 @@
       actions: [{ action: "answer", title: "Answer" }, { action: "decline", title: "Decline" }],
       data: { callId: row.id, from: row.caller_id }
     });
+  }
+
+  // Your existing call system (call_signals table)
+  function onSignal(row) {
+    const type = String(row.signal_type || "").toLowerCase();
+    console.log("nexa-notify call signal:", type);
+    const id = String(row.call_id || row.id);
+    if (/end|hang|cancel|reject|decline|busy/.test(type)) {
+      if (id === callId) endRing();
+      return;
+    }
+    if (!/offer|ring|invite|request|^call([-_]?start)?$/.test(type)) return;
+    if (id === callId || dismissed.has(id)) return;
+    fromSignals.add(id);
+    onCall({ id, caller_id: row.sender_id, status: "ringing" });
   }
 
   // Call this from your call button: nexaCall(friendId)
@@ -344,6 +364,12 @@
     askPermission();
     showMissed();
     loadNotes();
+
+    sb.channel("nexa-notify-signals")
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "call_signals", filter: `receiver_id=eq.${me}` },
+        p => onSignal(p.new))
+      .subscribe(s => console.log("Call signal alerts:", s));
 
     sb.channel("nexa-notify-notes")
       .on("postgres_changes",
