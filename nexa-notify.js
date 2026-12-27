@@ -221,7 +221,7 @@
       flash("Missed call!");
     }, 2000);
     flash(`📞 ${name} is calling`);
-    popup(`${name} is calling you`, "Answer or decline", {
+    popup("Nexa is calling you", `${name} is calling you on Nexa. Answer?`, {
       tag: "nexa-call",
       requireInteraction: true,
       actions: [{ action: "answer", title: "Answer" }, { action: "decline", title: "Decline" }],
@@ -316,6 +316,18 @@
     toast(`🔔 ${text}`);
     if (document.hidden || !document.hasFocus()) popup("Nexa", text);
   }
+
+  // Type nexaTestCall() in the Console, then switch tabs within 5 seconds
+  window.nexaTestCall = () => {
+    if (Notification.permission !== "granted")
+      return console.log("Notifications are not allowed. Permission:", Notification.permission);
+    console.log("Switch to another tab now...");
+    setTimeout(() => popup("Nexa is calling you", "Test: a friend is calling you on Nexa", {
+      tag: "nexa-call",
+      requireInteraction: true,
+      actions: [{ action: "test-yes", title: "Answer" }, { action: "test-no", title: "Decline" }]
+    }), 5000);
+  };
 
   /* ---------- start ---------- */
   async function start() {
