@@ -715,51 +715,34 @@ h2 {
 
 <body>
 <!-- NEXA intro animation -->
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500&display=swap" rel="stylesheet">
 <style>
-#intro{--s:min(19vw,120px);position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#08224a,#020a1a 55%,#000308);cursor:pointer;transition:opacity .8s}
+#intro{--s:min(17vw,92px);position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 46%,#10304a,#111c28 38%,#0c141d);cursor:pointer;transition:opacity .8s}
 #intro.done{opacity:0;pointer-events:none}
-#intro .stage{position:absolute;left:50%;top:46%;width:0;height:0;animation:quake .7s 6.2s}
-#intro .word{position:absolute;left:calc(var(--s)*-2);top:calc(var(--s)*-1.3);width:calc(var(--s)*4);height:calc(var(--s)*2.6);-webkit-box-reflect:below 2px linear-gradient(transparent 55%,rgba(255,255,255,.35))}
-#intro .ch{position:absolute;top:calc(var(--s)*.72);width:calc(var(--s)*.7);font:700 var(--s)/1.1 "Fredoka","Baloo 2","Comic Sans MS",sans-serif;text-align:center;color:#dff6ff;-webkit-text-stroke:calc(var(--s)*.05) #0a4a9e;paint-order:stroke fill;text-shadow:0 3px 0 #2a8fe0,0 6px 0 #14569f,0 9px 0 #0a3570,0 0 18px #29a8ff,0 0 40px #0b6fe0}
-#intro .n{left:calc(var(--s)*.14);width:calc(var(--s)*.74)}
-#intro .e{left:calc(var(--s)*.9)}
-#intro .a{left:calc(var(--s)*2.42)}
-#intro svg{position:absolute;left:calc(var(--s)*1.62);width:calc(var(--s)*.76);height:100%;overflow:visible;fill:none;stroke-linecap:round;filter:drop-shadow(0 7px 0 #0a3570) drop-shadow(0 0 16px #1e90ff)}
-#intro .x path{stroke-dasharray:100 200;stroke-dashoffset:101;animation:draw .9s .9s forwards}
-#intro .x .o{stroke:#0a4a9e;stroke-width:13}
-#intro .x .i{stroke:#dff6ff;stroke-width:7}
-#intro .x .second{animation-delay:1.7s}
-#intro .x{animation:hitL .9s 4.4s,hitR .9s 8.4s}
-#intro .e,#intro .a{transform-origin:50% 62%}
-#intro .e{animation:rollL 2.4s 3s both}
+#intro .stage{animation:quake .7s 6.2s}
+#intro .word{display:flex;font:500 var(--s)/1.25 "Poppins",system-ui,sans-serif;-webkit-box-reflect:below calc(var(--s)*-.28) linear-gradient(transparent 62%,rgba(255,255,255,.28))}
+#intro .ch{display:inline-block;color:#35d0ff;text-shadow:0 0 10px rgba(53,208,255,.75),0 0 34px rgba(30,144,255,.6)}
+#intro .e{color:#4fd8ff;transform-origin:50% 62%;animation:rollL 2.4s 3s both}
+#intro .x{color:#38c4ff;animation:appear .6s 2.2s both,hitL .9s 4.4s,hitR .9s 8.4s}
 #intro .n{animation:fall 1.2s 5.5s both}
-#intro .a{animation:rollR 2.4s 7s both}
-#intro .blade{position:absolute;left:50%;top:-10%;width:3px;height:60vh;margin-left:-1px;background:linear-gradient(transparent,#8fdcff 70%,#fff);box-shadow:0 0 18px 4px #2aa8ff;animation:slash 1s .9s cubic-bezier(.6,0,.3,1) both;--r:-16deg}
-#intro .blade+.blade{--r:16deg;animation-delay:1.7s}
-#intro .light{position:absolute;inset:0;background:radial-gradient(ellipse 18% 60% at 50% 48%,rgba(225,248,255,.95),rgba(50,170,255,.45) 45%,transparent 75%);mix-blend-mode:screen;animation:open 2.2s 2.3s both}
-#intro small{position:absolute;bottom:26px;color:#6f9cc4;font:600 .8rem var(--sans)}
-@keyframes slash{0%{opacity:0;transform:rotate(var(--r)) translateY(-70vh)}10%,85%{opacity:1}100%{opacity:0;transform:rotate(var(--r)) translateY(130vh)}}
-@keyframes draw{to{stroke-dashoffset:0}}
+#intro .a{color:#2ea6ff;transform-origin:50% 62%;animation:rollR 2.4s 7s both}
+#intro .blade{position:absolute;left:50%;top:20%;width:2px;height:40vh;background:linear-gradient(transparent,#8fdcff 70%,#fff);box-shadow:0 0 14px 3px #2aa8ff;animation:slash 1s .7s cubic-bezier(.6,0,.3,1) both;--r:-35deg}
+#intro .blade+.blade{--r:35deg;animation-delay:1.3s}
+#intro .light{position:absolute;inset:0;background:radial-gradient(ellipse 12% 35% at 50% 50%,rgba(225,248,255,.85),rgba(50,170,255,.35) 45%,transparent 75%);mix-blend-mode:screen;animation:open 2s 2s both}
+#intro small{position:absolute;bottom:26px;color:#6f8ca8;font:600 .8rem var(--sans)}
+@keyframes slash{0%{opacity:0;transform:rotate(var(--r)) translateY(-45vh)}15%,80%{opacity:1}100%{opacity:0;transform:rotate(var(--r)) translateY(55vh)}}
+@keyframes appear{from{opacity:0;transform:scale(1.8)}to{opacity:1;transform:none}}
 @keyframes open{0%{opacity:0;transform:scaleX(.05)}30%{opacity:1}100%{opacity:0;transform:scaleX(6)}}
-@keyframes rollL{0%{opacity:0;transform:translateX(-90vw) rotate(-1080deg)}5%{opacity:1}60%{transform:translateX(calc(var(--s)*.16)) rotate(0)}75%{transform:translateX(calc(var(--s)*-.16)) rotate(-40deg)}90%{transform:translateX(calc(var(--s)*.03)) rotate(8deg)}100%{opacity:1;transform:none}}
-@keyframes rollR{0%{opacity:0;transform:translateX(90vw) rotate(1080deg)}5%{opacity:1}60%{transform:translateX(calc(var(--s)*-.16)) rotate(0)}75%{transform:translateX(calc(var(--s)*.16)) rotate(40deg)}90%{transform:translateX(calc(var(--s)*-.03)) rotate(-8deg)}100%{opacity:1;transform:none}}
-@keyframes fall{0%{opacity:0;transform:translateY(-100vh) scale(1.8)}60%{opacity:1;transform:translateY(0) scale(1.15,.8)}78%{transform:translateY(-9%) scale(.97,1.05)}100%{opacity:1;transform:none}}
-@keyframes hitL{35%{transform:translateX(calc(var(--s)*.12)) rotate(14deg)}65%{transform:rotate(-6deg)}}
-@keyframes hitR{35%{transform:translateX(calc(var(--s)*-.12)) rotate(-14deg)}65%{transform:rotate(6deg)}}
-@keyframes quake{15%{transform:translate(-7px,12px)}30%{transform:translate(7px,-9px)}45%{transform:translate(-5px,7px)}60%{transform:translate(4px,-4px)}80%{transform:translate(-2px,2px)}}
+@keyframes rollL{0%{opacity:0;transform:translateX(-90vw) rotate(-1080deg)}5%{opacity:1}60%{transform:translateX(calc(var(--s)*.14)) rotate(0)}75%{transform:translateX(calc(var(--s)*-.2)) rotate(-40deg)}90%{transform:translateX(calc(var(--s)*.03)) rotate(8deg)}100%{opacity:1;transform:none}}
+@keyframes rollR{0%{opacity:0;transform:translateX(90vw) rotate(1080deg)}5%{opacity:1}60%{transform:translateX(calc(var(--s)*-.14)) rotate(0)}75%{transform:translateX(calc(var(--s)*.2)) rotate(40deg)}90%{transform:translateX(calc(var(--s)*-.03)) rotate(-8deg)}100%{opacity:1;transform:none}}
+@keyframes fall{0%{opacity:0;transform:translateY(-100vh) scale(1.6)}60%{opacity:1;transform:translateY(0) scale(1.12,.82)}78%{transform:translateY(-9%) scale(.97,1.04)}100%{opacity:1;transform:none}}
+@keyframes hitL{35%{transform:translateX(calc(var(--s)*.1)) rotate(16deg)}65%{transform:rotate(-7deg)}}
+@keyframes hitR{35%{transform:translateX(calc(var(--s)*-.1)) rotate(-16deg)}65%{transform:rotate(7deg)}}
+@keyframes quake{15%{transform:translate(-5px,9px)}30%{transform:translate(5px,-7px)}45%{transform:translate(-4px,5px)}60%{transform:translate(3px,-3px)}80%{transform:translate(-2px,2px)}}
 </style>
 <div id="intro" aria-label="Nexa">
   <div class="stage" aria-hidden="true">
-    <div class="word">
-      <span class="ch n">N</span>
-      <span class="ch e">e</span>
-      <svg class="x" viewBox="0 0 40 140" preserveAspectRatio="none">
-        <path class="o" pathLength="100" d="M6 5L34 135"/><path class="i" pathLength="100" d="M6 5L34 135"/>
-        <path class="o second" pathLength="100" d="M34 5L6 135"/><path class="i second" pathLength="100" d="M34 5L6 135"/>
-      </svg>
-      <span class="ch a">a</span>
-    </div>
+    <div class="word"><span class="ch n">N</span><span class="ch e">e</span><span class="ch x">x</span><span class="ch a">a</span></div>
   </div>
   <div class="blade"></div><div class="blade"></div>
   <div class="light"></div>
