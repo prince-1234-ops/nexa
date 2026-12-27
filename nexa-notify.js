@@ -83,7 +83,10 @@
   }
 
   /* ---------- Nexa ringtone ---------- */
-  let tuneTimer, tuneOut;
+  let tuneTimer, tuneOut, ringing = false;
+  const song = new Audio("ringtone.mp3");   // your downloaded sound
+  song.loop = true;
+  song.preload = "auto";
 
   function playPhrase() {
     // [note in Hz, start in seconds]: a soft rising and falling chime
@@ -106,20 +109,53 @@
   }
 
   function startTune() {
-    if (tuneTimer) return;              // already ringing: never play twice
-    audio = audio || new AudioContext();
-    audio.resume().catch(() => {});
-    tuneOut = audio.createGain();
-    tuneOut.connect(audio.destination);
-    playPhrase();
-    tuneTimer = setInterval(playPhrase, 2400);
+    if (ringing) return;                 // never play twice
+    ringing = true;
+    song.currentTime = 0;
+    song.play().catch(() => {
+      // ringtone.mp3 missing or blocked: use the built-in chime
+      if (!ringing || tuneTimer) return;
+      audio = audio || new AudioContext();
+      audio.resume().catch(() => {});
+      tuneOut = audio.createGain();
+      tuneOut.connect(audio.destination);
+      playPhrase();
+      tuneTimer = setInterval(playPhrase, 2400);
+    });
   }
 
   function stopTune() {
+    ringing = false;
+    song.pause();
     clearInterval(tuneTimer);
     tuneTimer = null;
     tuneOut?.disconnect();
     tuneOut = null;
+  }
+
+  /* ---------- sound while YOU are calling ---------- */
+  const callingSong = new Audio("calling.mp3");
+  callingSong.loop = true;
+  let callingTimeout;
+
+  function stopCalling() {
+    clearTimeout(callingTimeout);
+    callingSong.pause();
+    callingSong.currentTime = 0;
+  }
+
+  // start when messages.js sends the call, stop when the call ends
+  if (typeof sendCallSignal === "function") {
+    const sendSignal = sendCallSignal;
+    sendCallSignal = (receiverId, type, payload, callId) => {
+      if (type === "offer") {
+        callingSong.play().catch(e => console.warn("nexa-notify calling.mp3:", e));
+        callingTimeout = setTimeout(stopCalling, 45000);
+      }
+      return sendSignal(receiverId, type, payload, callId);
+    };
+    const finishCall = endCall;
+    endCall = notify => { stopCalling(); return finishCall(notify); };
   }
 
   // the Messages page uses the same ringtone
@@ -301,6 +337,7 @@
     const type = String(row.signal_type || "").toLowerCase();
     console.log("nexa-notify call signal:", type);
     const id = String(row.call_id || row.id);
+    if (/^(answer|decline|end)$/.test(type)) stopCalling();
     if (/end|hang|cancel|reject|decline|busy/.test(type)) {
       if (id === callId) endRing();
       return;
