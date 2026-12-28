@@ -46,7 +46,7 @@
   }
 
   document.addEventListener("click", e => {
-    if (shade?.contains(e.target)) return;
+    if (shade?.contains(e.target) || e.target.closest(".nx-viewer")) return;   // stories handle their own taps
     const media = e.target.closest("img, video");
     // skip small pictures such as profile photos and icons
     if (!media || media.clientWidth < 100 || media.clientHeight < 80) return;
