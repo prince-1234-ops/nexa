@@ -42,7 +42,19 @@
         .nx-story { box-shadow: 0 0 0 2px #06101b, 0 0 0 4px #80f2ff, 0 0 14px 4px #55baff !important; }
         .nx-viewer { position: fixed; inset: 0; z-index: 100000; background: #000;
             display: flex; align-items: center; justify-content: center; }
-        .nx-viewer img, .nx-viewer video { max-width: 100%; max-height: 100%; }
+        .nx-viewer img.nx-main, .nx-viewer video.nx-main { max-width: min(420px, 68vw); max-height: 80vh;
+            object-fit: contain; border-radius: 18px; }
+        .nx-seen { box-shadow: 0 0 0 2px #06101b, 0 0 0 4px #5b6b7c !important; }
+        .nx-side { position: absolute; top: 50%; width: min(170px, 15vw); height: 34vh; padding: 0;
+            border: 0; border-radius: 14px; overflow: hidden; background: #111; color: #fff; cursor: pointer; }
+        .nx-side img, .nx-side video { width: 100%; height: 100%; object-fit: cover; opacity: .5; }
+        .nx-side span { position: absolute; left: 4px; right: 4px; bottom: 8px; font: 600 12px sans-serif; }
+        .nx-top { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%;
+            transform: translateX(-50%); width: min(420px, 62vw); color: #fff; font: 600 14px sans-serif;
+            text-shadow: 0 1px 4px #000; text-align: center; }
+        .nx-bars { display: flex; gap: 4px; margin-bottom: 8px; }
+        .nx-bars i { flex: 1; height: 3px; border-radius: 3px; background: #fff4; overflow: hidden; }
+        .nx-bars b { display: block; height: 100%; width: 0; background: #fff; }
         .nx-close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: 14px;
             width: 44px; height: 44px; border-radius: 50%; border: 1px solid #fff6;
             background: #0008; color: #fff; font-size: 26px; z-index: 2; cursor: pointer; }
@@ -86,6 +98,7 @@
                 row.insertBefore(pic, button);
             }
             pic.classList.toggle("nx-story", hasNew(id));
+            pic.classList.toggle("nx-seen", stories.has(id) && !hasNew(id));
         });
 
         const header = document.getElementById("chatAvatar");
@@ -100,29 +113,83 @@
         }
     }
 
-    function play(list) {
-        let index = 0;
-        let timer = null;
+    function play(startId) {
+        // people with stories, in the same order as the conversation list
+        const order = [...document.querySelectorAll(".nx-pic")].map((p) => p.dataset.userId);
+        const people = [...new Set([...order, startId])].filter((id) => stories.has(id));
+        let person = people.indexOf(startId);
+        let index = 0, timer = null, elapsed = 0, startX = null;
         const viewer = document.createElement("div");
         viewer.className = "nx-viewer";
 
+        const mediaFor = (story) => {
+            const media = document.createElement(String(story.media_type).startsWith("video") ? "video" : "img");
+            media.src = story.media;
+            return media;
+        };
+        const nameOf = (id) => findUserById(id)?.name || stories.get(id)[0].username || "NEXA User";
+
         function close() {
-            clearTimeout(timer);
+            clearInterval(timer);
+            document.removeEventListener("keydown", keys);
             viewer.remove();
             decorate();
         }
 
-        function show() {
-            clearTimeout(timer);
+        function step(move) {
+            const list = stories.get(people[person]);
+            if (index + move >= 0 && index + move < list.length) index += move;
+            else if (people[person + move]) { person += move; index = 0; }
+            else if (move > 0) return close();
+            show(move);
+        }
+
+        function keys(e) {
+            if (e.key === "ArrowRight") step(1);
+            if (e.key === "ArrowLeft") step(-1);
+            if (e.key === "Escape") close();
+        }
+
+        function sideCard(offset) {
+            const id = people[person + offset];
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "nx-side";
+            card.style[offset < 0 ? "left" : "right"] = "max(1vw, calc(50% - 420px))";
+            card.style.transform = `translateY(-50%) perspective(700px) rotateY(${offset < 0 ? 32 : -32}deg)`;
+            const label = document.createElement("span");
+            label.textContent = nameOf(id);
+            const media = mediaFor(stories.get(id)[0]);
+            media.muted = true;
+            card.append(media, label);
+            card.onclick = () => { person += offset; index = 0; show(offset); };
+            return card;
+        }
+
+        function show(move = 0) {
+            clearInterval(timer);
+            elapsed = 0;
+            const list = stories.get(people[person]);
             const story = list[index];
-            if (!story) return close();
 
             seen.add(String(story.id));
             localStorage.setItem("nexaSeenStories", JSON.stringify([...seen].slice(-300)));
 
-            const isVideo = String(story.media_type).startsWith("video");
-            const media = document.createElement(isVideo ? "video" : "img");
-            media.src = story.media;
+            const media = mediaFor(story);
+            media.className = "nx-main";
+
+            const top = document.createElement("div");
+            top.className = "nx-top";
+            const bars = document.createElement("div");
+            bars.className = "nx-bars";
+            list.forEach((_, i) => {
+                const bar = document.createElement("i");
+                const fill = document.createElement("b");
+                fill.style.width = i < index ? "100%" : "0";
+                bar.append(fill);
+                bars.append(bar);
+            });
+            top.append(bars, nameOf(people[person]));
 
             const button = document.createElement("button");
             button.type = "button";
@@ -130,25 +197,50 @@
             button.textContent = "×";
             button.setAttribute("aria-label", "Close story");
             button.onclick = close;
-            viewer.replaceChildren(media, button);
 
-            const next = () => { index++; show(); };
+            viewer.replaceChildren(media, top, button);
+            if (people[person - 1]) viewer.append(sideCard(-1));
+            if (people[person + 1]) viewer.append(sideCard(1));
+
+            if (move) media.animate(
+                [{ transform: `perspective(900px) translateX(${move > 0 ? 60 : -60}%) rotateY(${move > 0 ? 60 : -60}deg)`, opacity: 0 },
+                 { transform: "none", opacity: 1 }], { duration: 350, easing: "ease-out" });
+
+            const isVideo = media.tagName === "VIDEO";
             if (isVideo) {
                 media.playsInline = true;
                 media.controls = true;
-                media.onended = next;
                 media.play().catch(() => { media.muted = true; media.play().catch(() => {}); });
             } else {
-                timer = setTimeout(next, 6000);
+                // tap the left half to go back, the right half to go on
+                media.onclick = (e) => { e.stopPropagation(); step(e.offsetX < media.clientWidth / 2 ? -1 : 1); };
             }
+
+            const fill = bars.children[index].firstChild;
+            timer = setInterval(() => {
+                const done = isVideo
+                    ? (media.duration ? media.currentTime / media.duration : 0)
+                    : (elapsed += 0.1) / 6;
+                fill.style.width = Math.min(done, 1) * 100 + "%";
+                if (done >= 1) step(1);
+            }, 100);
         }
 
+        // keep taps inside the story away from the other page scripts
+        viewer.addEventListener("click", (e) => e.stopPropagation());
+        viewer.addEventListener("touchstart", (e) => { startX = e.touches[0].clientX; }, { passive: true });
+        viewer.addEventListener("touchend", (e) => {
+            const moved = e.changedTouches[0].clientX - startX;
+            if (Math.abs(moved) > 50) step(moved < 0 ? 1 : -1);
+        });
+        document.addEventListener("keydown", keys);
         document.body.appendChild(viewer);
         show();
     }
 
-    // Tapping a picture: new story first, otherwise the profile
+    // Tapping a picture: their story if they have one, otherwise the profile
     document.addEventListener("click", (event) => {
+        if (event.target.closest(".nx-viewer")) return;
         let id = null;
         const pic = event.target.closest(".nx-pic");
         if (pic) id = pic.dataset.userId;
@@ -158,7 +250,7 @@
         event.preventDefault();
         event.stopImmediatePropagation();
 
-        if (hasNew(id)) play(stories.get(id));
+        if (stories.has(id)) play(id);
         else window.location.href = "profile.html?user=" + encodeURIComponent(id);
     }, true);
 
